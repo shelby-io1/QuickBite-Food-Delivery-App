@@ -40,7 +40,7 @@ const SignupScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       await updateProfile(userCredential.user, { displayName: name.trim() });
       Alert.alert('Success', 'Account created successfully!');
     } catch (err) {

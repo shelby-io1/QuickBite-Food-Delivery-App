@@ -4,13 +4,16 @@ import { StatusBar } from 'expo-status-bar';
 import { View, StyleSheet } from 'react-native';
 import AppNavigator from './src/navigation/AppNavigator';
 import colors from './src/theme/colors';
+import { CartProvider } from './src/context/CartContext';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      <AppNavigator />
-    </View>
+    <CartProvider>
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <AppNavigator />
+      </View>
+    </CartProvider>
   );
 }
 

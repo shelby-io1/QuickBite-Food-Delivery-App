@@ -1,356 +1,75 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  Alert,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  RefreshControl,
-} from 'react-native';
-import { collection, addDoc, query, where, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
-import { auth, db } from '../services/firebase';
+import React, { useEffect, useState } from 'react';
+import { View, Text, FlatList, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import { auth, db, functions } from '../services/firebase';
 import CustomHeader from '../components/CustomHeader';
-import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
+import { formatPrice } from '../data/menu';
 import { Ionicons } from '@expo/vector-icons';
+
+const statusLabels = {
+  placed: 'Order received', accepted: 'Accepted', preparing: 'Preparing', ready: 'Ready for pickup',
+  out_for_delivery: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled',
+};
 
 const OrdersScreen = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [foodName, setFoodName] = useState('');
-  const [quantity, setQuantity] = useState('1');
-  const [price, setPrice] = useState('');
-
-  const user = auth?.currentUser;
+  const userId = auth?.currentUser?.uid;
 
   useEffect(() => {
-    if (!user || !db) {
-      setLoading(false);
-      return;
-    }
+    if (!userId || !db) { setLoading(false); return undefined; }
+    const q = query(collection(db, 'orders'), where('userId', '==', userId));
+    return onSnapshot(q, (snapshot) => {
+      const rows = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+      rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+      setOrders(rows); setLoading(false);
+    }, (error) => {
+      Alert.alert('Orders unavailable', error.message); setLoading(false);
+    });
+  }, [userId]);
 
-    const q = query(
-      collection(db, 'orders'),
-      where('userId', '==', user.uid)
-    );
-
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const orderList = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        orderList.sort((a, b) => {
-          const dateA = a.createdAt?.toDate?.() || new Date(a.orderTime || 0);
-          const dateB = b.createdAt?.toDate?.() || new Date(b.orderTime || 0);
-          return dateB - dateA;
-        });
-        setOrders(orderList);
-        setLoading(false);
-        setRefreshing(false);
-      },
-      (error) => {
-        console.error('Orders fetch error:', error);
-        Alert.alert('Firestore Error', error.message);
-        setLoading(false);
-        setRefreshing(false);
-      }
-    );
-
-    return unsubscribe;
-  }, [user]);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-  }, []);
-
-  const handlePlaceOrder = async () => {
-    if (!db) {
-      Alert.alert('Error', 'Firestore not initialized. Check your Firebase config.');
-      return;
-    }
-    if (!user) {
-      Alert.alert('Error', 'You must be logged in');
-      return;
-    }
-    if (!foodName.trim()) {
-      Alert.alert('Error', 'Please enter food name');
-      return;
-    }
-    if (!price.trim() || isNaN(parseFloat(price)) || parseFloat(price) <= 0) {
-      Alert.alert('Error', 'Please enter a valid price');
-      return;
-    }
-    const qty = parseInt(quantity);
-    if (isNaN(qty) || qty < 1) {
-      Alert.alert('Error', 'Please enter a valid quantity');
-      return;
-    }
-
-    try {
-      await addDoc(collection(db, 'orders'), {
-        userId: user.uid,
-        foodName: foodName.trim(),
-        quantity: qty,
-        price: parseFloat(price),
-        total: qty * parseFloat(price),
-        createdAt: new Date(),
-        orderTime: new Date().toLocaleString(),
-      });
-      setFoodName('');
-      setQuantity('1');
-      setPrice('');
-      Alert.alert('Success', 'Order placed successfully!');
-    } catch (error) {
-      Alert.alert('Error', error.message || 'Failed to place order');
-    }
-  };
-
-  const handleDeleteOrder = (orderId) => {
-    if (!db) return;
-    Alert.alert('Delete Order', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteDoc(doc(db, 'orders', orderId));
-          } catch (error) {
-            Alert.alert('Error', error.message);
-          }
-        },
-      },
-    ]);
-  };
+  const cancel = (orderId) => Alert.alert('Cancel order?', 'You can cancel before preparation begins.', [
+    { text: 'Keep order', style: 'cancel' },
+    { text: 'Cancel order', style: 'destructive', onPress: async () => {
+      try { await httpsCallable(functions, 'cancelOrder')({ orderId }); }
+      catch (error) { Alert.alert('Could not cancel', error.message); }
+    } },
+  ]);
 
   const renderOrder = ({ item }) => (
-    <View style={styles.orderCard}>
-      <View style={styles.orderHeader}>
-        <View style={styles.orderInfo}>
-          <Text style={styles.orderName}>{item.foodName}</Text>
-          <Text style={styles.orderTime}>{item.orderTime || 'Just now'}</Text>
-        </View>
-        <TouchableOpacity onPress={() => handleDeleteOrder(item.id)}>
-          <Ionicons name="trash-outline" size={20} color={colors.danger} />
-        </TouchableOpacity>
+    <View style={styles.card}>
+      <View style={styles.headerRow}>
+        <View style={styles.titleWrap}><Text style={styles.orderName}>Order {item.id.slice(0, 7).toUpperCase()}</Text><Text style={styles.date}>{item.createdAt?.toDate?.().toLocaleString() || 'Just placed'}</Text></View>
+        <View style={styles.status}><Text style={styles.statusText}>{statusLabels[item.status] || item.status}</Text></View>
       </View>
-      <View style={styles.orderDetails}>
-        <View style={styles.detailItem}>
-          <Text style={styles.detailLabel}>Qty</Text>
-          <Text style={styles.detailValue}>{item.quantity}</Text>
-        </View>
-        <View style={styles.detailItem}>
-          <Text style={styles.detailLabel}>Price</Text>
-          <Text style={styles.detailValue}>${item.price?.toFixed(2)}</Text>
-        </View>
-        <View style={[styles.detailItem, styles.totalItem]}>
-          <Text style={styles.detailLabel}>Total</Text>
-          <Text style={styles.totalValue}>${item.total?.toFixed(2)}</Text>
-        </View>
-      </View>
+      {(item.items || []).map((line) => <View key={line.mealId} style={styles.itemRow}><Text style={styles.itemText}>{line.quantity} × {line.name}</Text><Text style={styles.itemPrice}>{formatPrice(line.lineTotalMinor || 0, item.currency || 'PKR')}</Text></View>)}
+      <View style={styles.divider} />
+      <View style={styles.totalRow}><Text style={styles.itemText}>Total</Text><Text style={styles.total}>{formatPrice(item.totalMinor || 0, item.currency || 'PKR')}</Text></View>
+      {item.address ? <Text style={styles.address}>{item.address.line1}, {item.address.city} · {item.address.phone}</Text> : null}
+      {(item.statusHistory || []).length > 1 ? <View style={styles.history}>{item.statusHistory.map((entry, index) => <Text key={`${entry.status}-${index}`} style={styles.historyItem}>• {statusLabels[entry.status] || entry.status}</Text>)}</View> : null}
+      {['placed', 'accepted'].includes(item.status) ? <TouchableOpacity style={styles.cancel} onPress={() => cancel(item.id)}><Ionicons name="close-circle-outline" size={17} color={colors.danger} /><Text style={styles.cancelText}>Cancel order</Text></TouchableOpacity> : null}
     </View>
   );
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
   return (
     <View style={styles.container}>
-      <View style={styles.headerSection}>
-        <CustomHeader title="My Orders" icon="receipt" />
-      </View>
-
-      <View style={styles.formCard}>
-        <Text style={styles.formTitle}>Place New Order</Text>
-        <TextInput
-          style={styles.input}
-          value={foodName}
-          onChangeText={setFoodName}
-          placeholder="Food name"
-          placeholderTextColor={colors.textLight}
-        />
-        <View style={styles.row}>
-          <TextInput
-            style={[styles.input, styles.halfInput]}
-            value={quantity}
-            onChangeText={setQuantity}
-            placeholder="Qty"
-            placeholderTextColor={colors.textLight}
-            keyboardType="numeric"
-          />
-          <TextInput
-            style={[styles.input, styles.halfInput]}
-            value={price}
-            onChangeText={setPrice}
-            placeholder="Price"
-            placeholderTextColor={colors.textLight}
-            keyboardType="decimal-pad"
-          />
-        </View>
-        <CustomButton title="Place Order" onPress={handlePlaceOrder} />
-      </View>
-
-      {orders.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="receipt-outline" size={60} color={colors.border} />
-          <Text style={styles.emptyText}>No orders yet</Text>
-          <Text style={styles.emptySubtext}>Place your first order above</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={orders}
-          renderItem={renderOrder}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
-          }
-        />
-      )}
+      <View style={styles.headerSection}><CustomHeader title="My Orders" icon="receipt" /></View>
+      {orders.length === 0 ? <View style={styles.center}><Ionicons name="receipt-outline" size={60} color={colors.border} /><Text style={styles.emptyTitle}>No orders yet</Text><Text style={styles.emptyText}>Your orders will appear here after checkout.</Text></View> : <FlatList
+        data={orders} renderItem={renderOrder} keyExtractor={(item) => item.id} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
+      />}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: 20,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-  },
-  headerSection: {
-    paddingTop: 40,
-  },
-  formCard: {
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 16,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  formTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: 12,
-  },
-  input: {
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: colors.text,
-    marginBottom: 10,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  halfInput: {
-    width: '48%',
-  },
-  listContent: {
-    paddingBottom: 20,
-  },
-  orderCard: {
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 12,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  orderHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  orderInfo: {
-    flex: 1,
-  },
-  orderName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  orderTime: {
-    fontSize: 12,
-    color: colors.textLight,
-    marginTop: 2,
-  },
-  orderDetails: {
-    flexDirection: 'row',
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  detailItem: {
-    flex: 1,
-  },
-  detailLabel: {
-    fontSize: 11,
-    color: colors.textLight,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-  },
-  detailValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: 2,
-  },
-  totalItem: {
-    alignItems: 'flex-end',
-  },
-  totalValue: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textLight,
-    marginTop: 12,
-  },
-  emptySubtext: {
-    fontSize: 13,
-    color: colors.textLight,
-    marginTop: 4,
-  },
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 }, headerSection: { paddingTop: 40 }, list: { paddingBottom: 20 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, padding: 20 }, emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 12 }, emptyText: { color: colors.textLight, fontSize: 13, marginTop: 6, textAlign: 'center' },
+  card: { backgroundColor: colors.card, borderRadius: 15, padding: 15, marginTop: 12 }, headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }, titleWrap: { flex: 1 }, orderName: { color: colors.text, fontSize: 16, fontWeight: '800' }, date: { color: colors.textLight, fontSize: 11, marginTop: 4 }, status: { backgroundColor: colors.inputBg, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 8 }, statusText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }, itemText: { color: colors.textLight, fontSize: 13, flex: 1 }, itemPrice: { color: colors.text, fontSize: 13, fontWeight: '600' }, divider: { height: 1, backgroundColor: colors.border, marginTop: 13 }, totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }, total: { color: colors.primary, fontSize: 16, fontWeight: '800' }, address: { color: colors.textLight, fontSize: 11, marginTop: 10 }, cancel: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 12 }, cancelText: { color: colors.danger, fontWeight: '700', marginLeft: 5, fontSize: 12 },
+  history: { marginTop: 10 }, historyItem: { color: colors.textLight, fontSize: 11, marginTop: 3 },
 });
 
 export default OrdersScreen;

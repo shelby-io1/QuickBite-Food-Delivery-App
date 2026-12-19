@@ -69,9 +69,10 @@ const FavoritesScreen = ({ navigation }) => {
       price={item.price}
       isFavorite={true}
       onPress={() => {
-        if (item.screen) {
-          navigation.navigate(item.screen, { item });
-        }
+        navigation.navigate('Food', {
+          screen: 'FoodDetail',
+          params: { mealId: String(item.id) },
+        });
       }}
       onFavorite={() => handleRemoveFavorite(item)}
     />

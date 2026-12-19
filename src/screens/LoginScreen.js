@@ -10,7 +10,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
@@ -36,7 +36,7 @@ const LoginScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       Alert.alert('Welcome!', 'Logged in successfully');
     } catch (err) {
       const message =
@@ -50,6 +50,19 @@ const LoginScreen = ({ navigation }) => {
       Alert.alert('Error', message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    if (!email.trim()) {
+      Alert.alert('Enter your email', 'Type your account email above, then tap Forgot password.');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      Alert.alert('Reset email sent', 'Check your inbox for a password reset link.');
+    } catch (error) {
+      Alert.alert('Could not send reset email', error.message || 'Please try again.');
     }
   };
 
@@ -83,6 +96,10 @@ const LoginScreen = ({ navigation }) => {
             placeholderTextColor={colors.textLight}
             secureTextEntry
           />
+
+          <TouchableOpacity style={styles.resetLink} onPress={handlePasswordReset}>
+            <Text style={styles.footerLink}>Forgot password?</Text>
+          </TouchableOpacity>
 
           <CustomButton
             title="Login"
@@ -159,6 +176,10 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 14,
     fontWeight: '700',
+  },
+  resetLink: {
+    alignSelf: 'flex-end',
+    marginTop: 12,
   },
 });
 

@@ -1,6 +1,8 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getAuth, getReactNativePersistence, initializeAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getFunctions } from 'firebase/functions';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyB1uBnVFh5HW3uour6LY5EHWM22X6LiTQg',
@@ -14,13 +16,25 @@ const firebaseConfig = {
 
 let auth;
 let db;
+let functions;
 
 try {
-  const app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage),
+  });
   db = getFirestore(app);
+  functions = getFunctions(app);
 } catch (error) {
-  console.warn('Firebase initialization error:', error.message);
+  // Expo web can initialize the same app before a hot reload. Reuse instances.
+  try {
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    functions = getFunctions(app);
+  } catch (fallbackError) {
+    console.warn('Firebase initialization error:', fallbackError.message);
+  }
 }
 
-export { auth, db };
+export { auth, db, functions };

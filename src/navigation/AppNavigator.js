@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -18,10 +18,14 @@ import FoodDetailScreen from '../screens/FoodDetailScreen';
 import RestaurantScreen from '../screens/RestaurantScreen';
 import OrdersScreen from '../screens/OrdersScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
+import CartScreen from '../screens/CartScreen';
+import CheckoutScreen from '../screens/CheckoutScreen';
+import AddressesScreen from '../screens/AddressesScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 const FoodStack = createStackNavigator();
+const RootStack = createStackNavigator();
 
 const screenOptions = {
   headerShown: false,
@@ -57,6 +61,9 @@ const TabNavigator = () => (
           case 'Favorites':
             iconName = focused ? 'heart' : 'heart-outline';
             break;
+          case 'Cart':
+            iconName = focused ? 'cart' : 'cart-outline';
+            break;
           default:
             iconName = 'ellipse';
         }
@@ -87,6 +94,7 @@ const TabNavigator = () => (
     <Tab.Screen name="Restaurant" component={RestaurantScreen} />
     <Tab.Screen name="Orders" component={OrdersScreen} />
     <Tab.Screen name="Favorites" component={FavoritesScreen} />
+    <Tab.Screen name="Cart" component={CartScreen} />
   </Tab.Navigator>
 );
 
@@ -132,9 +140,19 @@ const AppNavigator = () => {
     );
   }
 
+  if (authError || !auth) {
+    return <View style={styles.loadingContainer}><Text style={styles.errorTitle}>Sign-in is unavailable</Text><Text style={styles.errorText}>Check the Firebase configuration and network connection, then restart the app.</Text></View>;
+  }
+
   return (
     <NavigationContainer>
-      {user ? <TabNavigator /> : <AuthNavigator />}
+      {user ? (
+        <RootStack.Navigator screenOptions={screenOptions}>
+          <RootStack.Screen name="MainTabs" component={TabNavigator} />
+          <RootStack.Screen name="Checkout" component={CheckoutScreen} />
+          <RootStack.Screen name="Addresses" component={AddressesScreen} />
+        </RootStack.Navigator>
+      ) : <AuthNavigator />}
     </NavigationContainer>
   );
 };
@@ -146,6 +164,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.background,
   },
+  errorTitle: { color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 8 },
+  errorText: { color: colors.textLight, fontSize: 14, textAlign: 'center', paddingHorizontal: 28 },
 });
 
 export default AppNavigator;

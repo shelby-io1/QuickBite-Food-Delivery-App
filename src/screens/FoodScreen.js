@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,14 +6,18 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  ScrollView,
+  TouchableOpacity,
 } from 'react-native';
 import { fetchMeals } from '../services/api';
-import { getFavorites, addFavorite, removeFavorite, isFavorite } from '../services/favoritesService';
+import { getFavorites, addFavorite, removeFavorite } from '../services/favoritesService';
 import FoodCard from '../components/FoodCard';
 import SearchBar from '../components/SearchBar';
 import CustomHeader from '../components/CustomHeader';
 import colors from '../theme/colors';
 import { Ionicons } from '@expo/vector-icons';
+import { getMenuItem, formatPrice } from '../data/menu';
+import { useFocusEffect } from '@react-navigation/native';
 
 const FoodScreen = ({ navigation }) => {
   const [meals, setMeals] = useState([]);
@@ -22,11 +26,10 @@ const FoodScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [favorites, setFavorites] = useState([]);
+  const [category, setCategory] = useState('All');
+  const requestId = useRef(0);
 
-  useEffect(() => {
-    loadMeals();
-    loadFavorites();
-  }, []);
+  useFocusEffect(useCallback(() => { loadFavorites(); }, []));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -36,16 +39,21 @@ const FoodScreen = ({ navigation }) => {
   }, [search]);
 
   const loadMeals = async () => {
+    const request = ++requestId.current;
     try {
-      setError(null);
-      if (!refreshing) setLoading(true);
+      if (request === requestId.current) {
+        setError(null);
+        if (!refreshing) setLoading(true);
+      }
       const data = await fetchMeals(search);
-      setMeals(data);
+      if (request === requestId.current) setMeals(data);
     } catch (err) {
-      setError('Failed to load meals. Please try again.');
+      if (request === requestId.current) setError('Failed to load meals. Please try again.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (request === requestId.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   };
 
@@ -65,7 +73,6 @@ const FoodScreen = ({ navigation }) => {
       name: meal.strMeal,
       image: meal.strMealThumb,
       category: meal.strCategory,
-      price: null,
     };
 
     const fav = favorites.find((f) => f.id === item.id);
@@ -86,12 +93,15 @@ const FoodScreen = ({ navigation }) => {
       image={item.strMealThumb}
       name={item.strMeal}
       category={item.strCategory}
-      price={null}
+      price={getMenuItem(item.idMeal) ? formatPrice(getMenuItem(item.idMeal).unitPriceMinor) : null}
       isFavorite={isItemFavorite(item.idMeal)}
       onPress={() => navigation.navigate('FoodDetail', { meal: item })}
       onFavorite={() => handleFavorite(item)}
     />
   );
+
+  const categories = ['All', ...new Set(meals.map((meal) => meal.strCategory).filter(Boolean))];
+  const visibleMeals = category === 'All' ? meals : meals.filter((meal) => meal.strCategory === category);
 
   if (loading && meals.length === 0) {
     return (
@@ -109,10 +119,13 @@ const FoodScreen = ({ navigation }) => {
         <View style={styles.searchContainer}>
           <SearchBar
             value={search}
-            onChangeText={setSearch}
+            onChangeText={(value) => { setCategory('All'); setSearch(value); }}
             placeholder="Search meals..."
           />
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
+          {categories.map((value) => <TouchableOpacity key={value} style={[styles.categoryChip, category === value && styles.categoryChipSelected]} onPress={() => setCategory(value)}><Text style={[styles.categoryText, category === value && styles.categoryTextSelected]}>{value}</Text></TouchableOpacity>)}
+        </ScrollView>
       </View>
 
       {error ? (
@@ -128,7 +141,7 @@ const FoodScreen = ({ navigation }) => {
         </View>
       ) : (
         <FlatList
-          data={meals}
+          data={visibleMeals}
           renderItem={renderMeal}
           keyExtractor={(item) => item.idMeal}
           contentContainerStyle={styles.listContent}
@@ -162,6 +175,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 4,
   },
+  categoryList: { paddingVertical: 4, paddingBottom: 10 },
+  categoryChip: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 13, paddingVertical: 8, marginRight: 8 },
+  categoryChipSelected: { backgroundColor: colors.primary },
+  categoryText: { color: colors.textLight, fontWeight: '600', fontSize: 12 },
+  categoryTextSelected: { color: colors.textWhite },
   listContent: {
     paddingBottom: 20,
   },

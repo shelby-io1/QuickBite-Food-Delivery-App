@@ -1,0 +1,87 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../services/firebase';
+import { getMenuItem } from '../data/menu';
+
+const CartContext = createContext(null);
+const cartKey = (uid) => `@quickbite_cart_${uid}`;
+
+export const CartProvider = ({ children }) => {
+  const [items, setItems] = useState([]);
+  const [loadedUid, setLoadedUid] = useState(null);
+  const [uid, setUid] = useState(auth?.currentUser?.uid || null);
+
+  useEffect(() => {
+    if (!auth) return undefined;
+    return onAuthStateChanged(auth, (user) => setUid(user?.uid || null));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setItems([]);
+    setLoadedUid(null);
+    if (!uid) return () => { active = false; };
+    AsyncStorage.getItem(cartKey(uid))
+      .then((raw) => {
+        if (!active) return;
+        const stored = raw ? JSON.parse(raw) : [];
+        const safeItems = Array.isArray(stored) ? stored.flatMap((item) => {
+          const product = getMenuItem(item?.mealId);
+          return product && Number.isInteger(item?.quantity) && item.quantity > 0 && item.quantity <= 20
+            ? [{ ...product, quantity: item.quantity }]
+            : [];
+        }) : [];
+        setItems(safeItems);
+        setLoadedUid(uid);
+      })
+      .catch(() => {
+        if (active) setLoadedUid(uid);
+      });
+    return () => { active = false; };
+  }, [uid]);
+
+  const persist = useCallback(async (next) => {
+    if (!uid) throw new Error('Sign in to save your cart.');
+    await AsyncStorage.setItem(cartKey(uid), JSON.stringify(next));
+    setItems(next);
+  }, [uid]);
+
+  const addItem = useCallback(async (meal) => {
+    if (loadedUid !== uid) throw new Error('Your cart is still loading. Please try again.');
+    const product = getMenuItem(meal.idMeal);
+    if (!product) throw new Error('This meal is not available to order yet.');
+    const existing = items.find((entry) => entry.mealId === product.mealId);
+    if (existing?.quantity >= 20) throw new Error('The maximum quantity for an item is 20.');
+    if (!existing && items.reduce((total, entry) => total + entry.quantity, 0) >= 20) {
+      throw new Error('An order can contain at most 20 items.');
+    }
+    const next = existing
+      ? items.map((entry) => entry.mealId === product.mealId ? { ...entry, quantity: entry.quantity + 1 } : entry)
+      : [...items, { ...product, quantity: 1 }];
+    await persist(next);
+  }, [items, loadedUid, uid, persist]);
+
+  const setQuantity = useCallback(async (mealId, quantity) => {
+    const next = quantity <= 0
+      ? items.filter((item) => item.mealId !== String(mealId))
+      : items.map((item) => item.mealId === String(mealId) ? { ...item, quantity: Math.min(20, quantity) } : item);
+    await persist(next);
+  }, [items, persist]);
+
+  const clear = useCallback(() => persist([]), [persist]);
+  const value = useMemo(() => ({
+    items: loadedUid === uid ? items : [],
+    addItem,
+    setQuantity,
+    clear,
+    ready: loadedUid === uid,
+  }), [items, loadedUid, uid, addItem, setQuantity, clear]);
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+};
+
+export const useCart = () => {
+  const value = useContext(CartContext);
+  if (!value) throw new Error('useCart must be used inside CartProvider');
+  return value;
+};

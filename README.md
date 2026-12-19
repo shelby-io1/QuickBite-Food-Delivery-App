@@ -1,42 +1,48 @@
 # QuickBite Food Delivery App
 
-A modern React Native (Expo) food delivery application with Firebase integration, API-powered food browsing, local favorites, and order management.
+QuickBite is an Expo / React Native food ordering prototype with Firebase Authentication, Firestore orders, a server-priced checkout flow, local account-scoped favorites and curated Islamabad / Rawalpindi restaurant information.
 
-## Features
+## Implemented
 
-- **Firebase Authentication** – Register, login, logout with email & password
-- **Firebase Firestore** – Place, view, and delete food orders in real-time
-- **AsyncStorage** – Save/remove/clear favorite foods locally
-- **API Integration** – TheMealDB for meals, DummyJSON for restaurant data
-- **Black & Gold Theme** – Premium dark mode design
-- **Bottom Tab Navigation** – Dashboard, Food, Restaurants, Orders, Favorites
-- **Splash Screen** – Animated intro
-- **Profile Editing** – Update display name via modal
-
-## Tech Stack
-
-- React Native (Expo SDK 54)
-- React Navigation v6
-- Firebase Auth + Firestore
-- AsyncStorage
-- TheMealDB API + DummyJSON API
+- Email and password authentication, profile name editing, and logout
+- Meal search and meal details through TheMealDB
+- Restaurant cards with addresses, hours, and links to official business pages
+- Account-scoped local favorites with detail navigation
+- Account-scoped local cart, saved delivery addresses, checkout, and order history
+- Cloud Functions create orders from catalog item IDs and quantities; prices and totals are computed by trusted server code
+- Order status lifecycle: placed, accepted, preparing, ready, out for delivery, delivered, cancelled
+- Firestore rules allow customers to read only their own orders and prevent client-side order writes
 
 ## Setup
 
-1. `npm install`
-2. Update `src/services/firebase.js` with your Firebase config
-3. `npx expo start`
+1. Install the app dependencies: `npm install`.
+2. Confirm the Firebase configuration in `src/services/firebase.js` points to your Firebase project.
+3. Install Firebase CLI and sign in: `npm install -g firebase-tools`, then `firebase login`.
+4. Select the intended Firebase project with `firebase use <project-id>`.
+5. Install backend dependencies: `cd functions && npm install`.
+6. Deploy security rules and callable functions: `firebase deploy --only firestore:rules,functions`.
+7. Start Expo: `npx expo start`.
 
-## Screens
+Cloud Functions deployment may require enabling billing for the Firebase project. Keep Firestore rules deployed before testing checkout; without the deployed functions, the client intentionally cannot create or edit orders.
 
-| Screen | Purpose |
-|--------|---------|
-| Splash | Animated logo |
-| Welcome | Landing page |
-| Login/Signup | Auth with validation |
-| Dashboard | Profile, quick actions, logout, edit profile |
-| Browse Food | Meal search, favorites toggle, detail view |
-| Food Detail | Recipe, ingredients, order placement |
-| Restaurants | Curated restaurant cards with addresses & hours |
-| Orders | Real-time CRUD via Firestore |
-| Favorites | Persisted local favorites |
+## Catalog limitations
+
+The app and Cloud Function currently contain a small **demo** menu with fixed PKR prices. The values are not verified prices from a participating restaurant. Replace the backend catalog with a restaurant-approved menu and update the display catalog in `src/data/menu.js` before real orders or payments. The server remains authoritative; client requests contain product IDs and quantities only.
+
+The restaurant list is a small directory, not a delivery integration. Details link to official restaurant pages. Availability, delivery coverage, menu, and same-day opening hours must be confirmed with each restaurant.
+
+## Order security
+
+`firestore.rules` denies direct client writes to `orders`. The `createOrder`, `cancelOrder`, and `updateOrderStatus` callable functions use the authenticated user and server catalog. The status update function requires an `admin: true` Firebase Auth custom claim; assign that claim only to trusted staff using a trusted Admin SDK process.
+
+Before production, also enable Firebase App Check, review rate limits and abuse monitoring, and configure payment processing through a trusted provider. Never put payment secrets in the mobile app.
+
+## Project layout
+
+- `src/screens/` - app screens
+- `src/components/` - shared interface components
+- `src/services/` - Firebase and API integration
+- `src/context/` - local cart state
+- `src/data/` - display catalog and curated restaurant records
+- `functions/` - trusted order creation, cancellation, and status transitions
+- `firestore.rules` - ownership and write-access policy

@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if signedIn() && resource.data.userId == request.auth.uid;
+      // Orders are created and updated only by trusted Cloud Functions.
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId}/addresses/{addressId} {
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'label', 'recipientName', 'phone', 'line1', 'line2',
+          'city', 'postalCode', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.recipientName is string
+        && request.resource.data.phone is string
+        && request.resource.data.line1 is string
+        && request.resource.data.city is string;
+    }
+
+    match /users/{userId}/favorites/{mealId} {
+      allow read, create, update, delete: if signedIn()
+        && request.auth.uid == userId;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -37,7 +37,7 @@ const FoodCard = ({
           {name}
         </Text>
         <View style={styles.row}>
-          {price ? <Text style={styles.price}>${price}</Text> : null}
+          {price ? <Text style={styles.price}>{price}</Text> : null}
           {rating ? (
             <View style={styles.ratingRow}>
               <Ionicons name="star" size={14} color={colors.star} />
