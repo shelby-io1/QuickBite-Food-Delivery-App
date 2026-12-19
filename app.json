@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "QuickBiteApp",
-    "slug": "QuickBiteApp",
+    "name": "QuickBite",
+    "slug": "quickbite-food-delivery",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,6 +16,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.quickbiteapp.fooddelivery",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -27,6 +28,11 @@
     },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e66a974b-9747-4330-9a5b-5159d3a8a308"
+      }
+    }
   }
 }

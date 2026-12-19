@@ -23,6 +23,17 @@ QuickBite is an Expo / React Native food ordering prototype with Firebase Authen
 6. Deploy security rules and callable functions: `firebase deploy --only firestore:rules,functions`.
 7. Start Expo: `npx expo start`.
 
+## Build and install the Android APK
+
+The `preview` profile creates an APK that can be installed directly on an Android phone. EAS Build needs an Expo account and internet access.
+
+1. Install EAS CLI: `npm install -g eas-cli`.
+2. Sign in: `eas login` (or create an account at [expo.dev](https://expo.dev/)).
+3. From the app directory, run: `npm run build:apk`.
+4. When the cloud build finishes, open the build link from EAS on the Android phone and install the APK.
+
+Keep `expo.android.package` unchanged after the first install so later APKs install as updates. For a release, update `expo.version` in `app.json`; EAS increments the Android version code for each build. The `production` profile creates an Android App Bundle for Google Play.
+
 Cloud Functions deployment may require enabling billing for the Firebase project. Keep Firestore rules deployed before testing checkout; without the deployed functions, the client intentionally cannot create or edit orders.
 
 ## Catalog limitations
