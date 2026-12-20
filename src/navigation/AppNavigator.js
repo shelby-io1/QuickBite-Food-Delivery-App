@@ -13,6 +13,7 @@ import WelcomeScreen from '../screens/WelcomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import DashboardScreen from '../screens/DashboardScreen';
+import HomeScreen from '../screens/HomeScreen';
 import FoodDetailScreen from '../screens/FoodDetailScreen';
 import RestaurantScreen from '../screens/RestaurantScreen';
 import OrdersScreen from '../screens/OrdersScreen';
@@ -27,6 +28,8 @@ import PartnerApplicationScreen from '../screens/PartnerApplicationScreen';
 import PartnerModeScreen from '../screens/PartnerModeScreen';
 import AdminModeScreen from '../screens/AdminModeScreen';
 import AdminAccountScreen from '../screens/AdminAccountScreen';
+import HelpCenterScreen from '../screens/HelpCenterScreen';
+import TermsPoliciesScreen from '../screens/TermsPoliciesScreen';
 import { useRoles } from '../context/RoleContext';
 
 const Stack = createStackNavigator();
@@ -44,7 +47,7 @@ const screenOptions = {
 
 const FoodNavigator = () => (
   <FoodStack.Navigator screenOptions={screenOptions}>
-    <FoodStack.Screen name="FoodList" component={RestaurantScreen} />
+    <FoodStack.Screen name="FoodList" component={HomeScreen} />
     <FoodStack.Screen name="FoodDetail" component={FoodDetailScreen} />
   </FoodStack.Navigator>
 );
@@ -57,6 +60,8 @@ const AccountNavigator = () => (
     <AccountStack.Screen name="Orders" component={OrdersScreen} />
     <AccountStack.Screen name="Favorites" component={FavoritesScreen} />
     <AccountStack.Screen name="PartnerApplication" component={PartnerApplicationScreen} />
+    <AccountStack.Screen name="HelpCenter" component={HelpCenterScreen} />
+    <AccountStack.Screen name="TermsPolicies" component={TermsPoliciesScreen} />
   </AccountStack.Navigator>
 );
 
@@ -107,6 +112,9 @@ const TabNavigator = () => {
           case 'Orders':
             iconName = focused ? 'receipt' : 'receipt-outline';
             break;
+          case 'Users':
+            iconName = focused ? 'people' : 'people-outline';
+            break;
           default:
             iconName = 'ellipse';
         }
@@ -136,6 +144,7 @@ const TabNavigator = () => {
       <Tab.Screen name="Applications" component={AdminModeScreen} initialParams={{ section: 'Applications' }} />
       <Tab.Screen name="Restaurants" component={AdminModeScreen} initialParams={{ section: 'Restaurants' }} />
       <Tab.Screen name="Orders" component={AdminModeScreen} initialParams={{ section: 'Orders' }} />
+      <Tab.Screen name="Users" component={AdminModeScreen} initialParams={{ section: 'Users', offset: 0 }} />
       <Tab.Screen name="Account" component={AdminAccountScreen} />
     </> : <>
       <Tab.Screen name="Food" component={FoodNavigator} />
@@ -205,7 +214,7 @@ const AppNavigator = () => {
       setRoleUserId(user.id);
     }).catch(() => { if (active) { setIsAdmin(false); setPartnerStatus(null); setRoleUserId(user.id); } });
     return () => { active = false; };
-  }, [user]);
+  }, [user?.id, user?.email_confirmed_at]);
 
   if (showSplash) {
     return <SplashScreen onFinish={() => setShowSplash(false)} />;

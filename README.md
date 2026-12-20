@@ -8,7 +8,9 @@ QuickBite is an Expo food ordering app with customer, restaurant partner, and ad
 2. In Supabase, open **Authentication → Providers → Email** and enable email confirmations. Sign-up requires a Gmail address. Configure the project site URL and allowed redirect URLs under **Authentication → URL Configuration**. Configure SMTP and the confirmation email template under **Authentication → Emails** before production use.
 3. Add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`. Use the project's public anon/publishable key. Never put a service role key in the app. `.env.local` is git-ignored.
 4. Open the Supabase SQL Editor and run `supabase/schema.sql`.
-5. Grant administrator access to a trusted **Supabase Auth user ID** in SQL Editor:
+5. On an existing project, also run `supabase/menu_image_storage.sql` to enable partner menu photo uploads.
+6. On an existing project, run the latest `supabase/admin_users.sql` to enable the paginated users list, role badges, and admin account/restaurant suspension and deletion actions. This migration creates admin-only database functions; the app does not use a service role key.
+7. Grant administrator access to a trusted **Supabase Auth user ID** in SQL Editor:
 
    ```sql
    insert into public.user_roles (user_id, role)
@@ -16,7 +18,7 @@ QuickBite is an Expo food ordering app with customer, restaurant partner, and ad
    on conflict do nothing;
    ```
 
-6. Restart Expo after changing `.env.local`: `npx expo start`.
+8. Restart Expo after changing `.env.local`: `npx expo start`.
 
 The SQL schema is stored in this repository; it is not automatically applied to the hosted database. Partner applications can be approved in Admin mode. Checkout supports cash on delivery or pay at pickup; card payments, delivery integrations, and partner payouts are not connected.
 

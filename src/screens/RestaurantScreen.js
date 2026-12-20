@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,7 +9,7 @@ import CustomHeader from '../components/CustomHeader';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
 
-export default function RestaurantScreen() {
+export default function RestaurantScreen({ navigation, route }) {
   const { addItem } = useCart();
   const [restaurants, setRestaurants] = useState([]);
   const [search, setSearch] = useState('');
@@ -26,6 +26,11 @@ export default function RestaurantScreen() {
     finally { setLoading(false); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useEffect(() => {
+    if (typeof route?.params?.search !== 'string') return;
+    setSearch(route.params.search);
+    navigation.setParams({ search: undefined });
+  }, [navigation, route?.params?.search]);
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -48,13 +53,13 @@ export default function RestaurantScreen() {
     </TouchableOpacity>
     {openId === item.id ? <View style={styles.menuList}>{item.menu.length ? item.menu.map((food) => <View key={food.id} style={styles.foodRow}>
       {food.image ? <Image source={{ uri: food.image }} style={styles.foodImage} /> : <View style={styles.foodFallback}><Ionicons name="fast-food-outline" size={21} color={colors.primary} /></View>}
-      <View style={styles.foodCopy}><Text style={styles.foodName}>{food.name}</Text>{food.description ? <Text style={styles.meta}>{food.description}</Text> : null}<Text style={styles.price}>{formatPrice(food.priceMinor)}</Text></View>
+      <View style={styles.foodCopy}><Text style={styles.foodName}>{food.name}</Text>{food.description ? <Text style={styles.meta}>{food.description}</Text> : null}<Text style={styles.price}>{formatPrice(food.unitPriceMinor, food.currency || 'PKR')}</Text></View>
       <TouchableOpacity style={styles.addButton} onPress={() => add(food)} disabled={Boolean(addingId)} accessibilityRole="button" accessibilityLabel={`Add ${food.name} to cart`}><Ionicons name="add" size={22} color={colors.background} /></TouchableOpacity>
     </View>) : <Text style={styles.emptyMenu}>This restaurant hasn’t published menu items yet.</Text>}</View> : null}
   </View>;
 
   return <View style={styles.container}>
-    <View style={styles.header}><CustomHeader title="Food from local partners" icon="restaurant" /><Text style={styles.subtitle}>Only available items published by approved restaurants appear here.</Text><TextInput style={styles.search} value={search} onChangeText={setSearch} placeholder="Search restaurants and meals" placeholderTextColor={colors.textLight} /></View>
+    <View style={styles.header}><CustomHeader title="Explore menus" icon="search" /><Text style={styles.subtitle}>Search dishes, cuisines, and restaurants.</Text><TextInput style={styles.search} value={search} onChangeText={setSearch} placeholder="Search restaurants and meals" placeholderTextColor={colors.textLight} /></View>
     {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
     {loading ? <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /></View> : visible.length ? <FlatList data={visible} keyExtractor={(item) => item.id} renderItem={renderRestaurant} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} /> : <View style={styles.center}><Ionicons name="storefront-outline" size={53} color={colors.border} /><Text style={styles.emptyTitle}>{search ? 'No matches found' : 'No partner menus yet'}</Text><Text style={styles.meta}>{search ? 'Try another restaurant or food name.' : 'Approved restaurants will appear here when they publish menu items.'}</Text><CustomButton title="Refresh restaurants" onPress={load} style={styles.refresh} /></View>}
   </View>;
