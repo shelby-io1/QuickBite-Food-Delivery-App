@@ -1,6 +1,6 @@
 # QuickBite Food Delivery App
 
-QuickBite is an Expo / React Native food ordering prototype with Firebase Authentication, Firestore orders, a server-priced checkout flow, local account-scoped favorites and curated Islamabad / Rawalpindi restaurant information.
+QuickBite is an Expo / React Native food ordering prototype focused on Attock. It includes Firebase Authentication, a server-priced delivery / pickup checkout flow, item notes, account-scoped favorites, and Attock restaurant listings.
 
 ## Implemented
 

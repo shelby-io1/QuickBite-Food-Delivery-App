@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 const statusLabels = {
   placed: 'Order received', accepted: 'Accepted', preparing: 'Preparing', ready: 'Ready for pickup',
-  out_for_delivery: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled',
+  out_for_delivery: 'On the way', picked_up: 'Picked up', delivered: 'Delivered', cancelled: 'Cancelled',
 };
 
 const OrdersScreen = () => {
@@ -44,10 +44,10 @@ const OrdersScreen = () => {
         <View style={styles.titleWrap}><Text style={styles.orderName}>Order {item.id.slice(0, 7).toUpperCase()}</Text><Text style={styles.date}>{item.createdAt?.toDate?.().toLocaleString() || 'Just placed'}</Text></View>
         <View style={styles.status}><Text style={styles.statusText}>{statusLabels[item.status] || item.status}</Text></View>
       </View>
-      {(item.items || []).map((line) => <View key={line.mealId} style={styles.itemRow}><Text style={styles.itemText}>{line.quantity} × {line.name}</Text><Text style={styles.itemPrice}>{formatPrice(line.lineTotalMinor || 0, item.currency || 'PKR')}</Text></View>)}
+      {(item.items || []).map((line) => <View key={line.mealId} style={styles.itemRow}><Text style={styles.itemText}>{line.quantity} × {line.name}{line.specialInstructions ? `\nNote: ${line.specialInstructions}` : ''}</Text><Text style={styles.itemPrice}>{formatPrice(line.lineTotalMinor || 0, item.currency || 'PKR')}</Text></View>)}
       <View style={styles.divider} />
       <View style={styles.totalRow}><Text style={styles.itemText}>Total</Text><Text style={styles.total}>{formatPrice(item.totalMinor || 0, item.currency || 'PKR')}</Text></View>
-      {item.address ? <Text style={styles.address}>{item.address.line1}, {item.address.city} · {item.address.phone}</Text> : null}
+      <Text style={styles.address}>{item.fulfillmentType === 'pickup' ? `Pick-up from: ${item.pickupAddress}` : item.address ? `Delivery: ${item.address.line1}, ${item.address.city} · ${item.address.phone}` : ''}{item.requestedTime ? `\nTime: ${item.requestedTime}` : ''}{item.paymentMethod ? `\nPayment: ${item.paymentMethod === 'pay_at_pickup' ? 'Pay at pickup' : 'Pay on delivery'}` : ''}</Text>
       {(item.statusHistory || []).length > 1 ? <View style={styles.history}>{item.statusHistory.map((entry, index) => <Text key={`${entry.status}-${index}`} style={styles.historyItem}>• {statusLabels[entry.status] || entry.status}</Text>)}</View> : null}
       {['placed', 'accepted'].includes(item.status) ? <TouchableOpacity style={styles.cancel} onPress={() => cancel(item.id)}><Ionicons name="close-circle-outline" size={17} color={colors.danger} /><Text style={styles.cancelText}>Cancel order</Text></TouchableOpacity> : null}
     </View>

@@ -31,16 +31,34 @@ const CATALOG = Object.freeze({
 exports.createOrder = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to place an order.');
 
-  const { items, addressId } = request.data || {};
+  const { items } = request.data || {};
+  const fulfillmentType = request.data?.fulfillmentType || 'delivery';
+  const paymentMethod = request.data?.paymentMethod || (fulfillmentType === 'pickup' ? 'pay_at_pickup' : 'cash_on_delivery');
+  const requestedTime = typeof request.data?.requestedTime === 'string' ? request.data.requestedTime.trim().slice(0, 60) : 'ASAP';
+  const addressId = request.data?.addressId;
+  const pickupAddress = typeof request.data?.pickupAddress === 'string' ? request.data.pickupAddress.trim().slice(0, 300) : '';
+  if (!['delivery', 'pickup'].includes(fulfillmentType)) {
+    throw new HttpsError('invalid-argument', 'Choose delivery or pickup.');
+  }
+  if (fulfillmentType === 'delivery' && paymentMethod !== 'cash_on_delivery') {
+    throw new HttpsError('failed-precondition', 'Only pay on delivery is available right now.');
+  }
+  if (fulfillmentType === 'pickup' && paymentMethod !== 'pay_at_pickup') {
+    throw new HttpsError('failed-precondition', 'Only pay at pickup is available right now.');
+  }
+  if (fulfillmentType === 'pickup' && !pickupAddress) {
+    throw new HttpsError('invalid-argument', 'Enter the pickup restaurant or hotel address.');
+  }
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
     throw new HttpsError('invalid-argument', 'Choose between 1 and 20 items.');
   }
-  if (typeof addressId !== 'string' || !addressId.trim()) {
+  if (fulfillmentType === 'delivery' && (typeof addressId !== 'string' || !addressId.trim())) {
     throw new HttpsError('invalid-argument', 'Choose a delivery address.');
   }
 
   const normalized = [];
   const quantities = new Map();
+  const instructionsByMealId = new Map();
   for (const item of items) {
     const mealId = String(item?.mealId || '');
     const quantity = item?.quantity;
@@ -49,6 +67,8 @@ exports.createOrder = onCall(async (request) => {
       throw new HttpsError('invalid-argument', 'Each quantity must be a whole number from 1 to 20.');
     }
     quantities.set(mealId, (quantities.get(mealId) || 0) + quantity);
+    const note = typeof item?.specialInstructions === 'string' ? item.specialInstructions.trim().slice(0, 240) : '';
+    if (note) instructionsByMealId.set(mealId, note);
   }
   const totalQuantity = [...quantities.values()].reduce((total, quantity) => total + quantity, 0);
   if (totalQuantity > 20) throw new HttpsError('invalid-argument', 'An order can contain at most 20 items.');
@@ -64,30 +84,37 @@ exports.createOrder = onCall(async (request) => {
       quantity,
       unitPriceMinor: product.unitPriceMinor,
       lineTotalMinor: product.unitPriceMinor * quantity,
+      specialInstructions: instructionsByMealId.get(mealId) || '',
     });
   }
 
-  const addressRef = db.doc(`users/${request.auth.uid}/addresses/${addressId}`);
-  const addressSnapshot = await addressRef.get();
-  if (!addressSnapshot.exists) throw new HttpsError('not-found', 'Delivery address was not found.');
-  const address = addressSnapshot.data();
-  for (const field of ['recipientName', 'phone', 'line1', 'city']) {
-    if (typeof address[field] !== 'string' || !address[field].trim()) {
-      throw new HttpsError('failed-precondition', 'The selected address is incomplete.');
+  let address = null;
+  if (fulfillmentType === 'delivery') {
+    const addressRef = db.doc(`users/${request.auth.uid}/addresses/${addressId}`);
+    const addressSnapshot = await addressRef.get();
+    if (!addressSnapshot.exists) throw new HttpsError('not-found', 'Delivery address was not found.');
+    address = addressSnapshot.data();
+    for (const field of ['recipientName', 'phone', 'line1', 'city']) {
+      if (typeof address[field] !== 'string' || !address[field].trim()) {
+        throw new HttpsError('failed-precondition', 'The selected address is incomplete.');
+      }
     }
   }
   const orderRef = db.collection('orders').doc();
   await orderRef.create({
     userId: request.auth.uid,
     items: normalized,
-    address: {
+    fulfillmentType,
+    requestedTime,
+    paymentMethod,
+    ...(fulfillmentType === 'pickup' ? { pickupAddress } : { address: {
       recipientName: address.recipientName,
       phone: address.phone,
       line1: address.line1,
       line2: address.line2 || '',
       city: address.city,
       postalCode: address.postalCode || '',
-    },
+    } }),
     subtotalMinor,
     deliveryFeeMinor: 0,
     totalMinor: subtotalMinor,
@@ -105,8 +132,9 @@ const NEXT_STATUS = Object.freeze({
   placed: ['accepted', 'cancelled'],
   accepted: ['preparing', 'cancelled'],
   preparing: ['ready', 'cancelled'],
-  ready: ['out_for_delivery'],
+  ready: ['out_for_delivery', 'picked_up'],
   out_for_delivery: ['delivered'],
+  picked_up: [],
 });
 
 exports.updateOrderStatus = onCall(async (request) => {

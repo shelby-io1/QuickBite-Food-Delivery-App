@@ -8,7 +8,7 @@ import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
 import { useFocusEffect } from '@react-navigation/native';
 
-const blank = { label: 'Home', recipientName: '', phone: '', line1: '', line2: '', city: 'Islamabad', postalCode: '' };
+const blank = { label: 'Home', recipientName: '', phone: '', line1: '', line2: '', city: 'Attock', postalCode: '' };
 
 const AddressesScreen = ({ navigation, route }) => {
   const [addresses, setAddresses] = useState([]);
@@ -46,7 +46,7 @@ const AddressesScreen = ({ navigation, route }) => {
     } },
   ]);
 
-  const choose = (address) => navigation.navigate('Checkout', { selectedAddress: address });
+  const choose = (address) => navigation.navigate(route.params?.returnTo || 'Checkout', { selectedAddress: address });
   const field = (key, placeholder, keyboardType = 'default') => (
     <TextInput style={styles.input} value={form[key]} onChangeText={(value) => setForm((current) => ({ ...current, [key]: value }))} placeholder={placeholder} placeholderTextColor={colors.textLight} keyboardType={keyboardType} />
   );

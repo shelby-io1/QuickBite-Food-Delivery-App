@@ -21,7 +21,8 @@ import FavoritesScreen from '../screens/FavoritesScreen';
 import CartScreen from '../screens/CartScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import AddressesScreen from '../screens/AddressesScreen';
-import GroceryScreen from '../screens/GroceryScreen';
+import OrderSetupScreen from '../screens/OrderSetupScreen';
+import PaymentMethodsScreen from '../screens/PaymentMethodsScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -60,8 +61,8 @@ const TabNavigator = () => (
           case 'Food':
             iconName = focused ? 'restaurant' : 'restaurant-outline';
             break;
-          case 'Grocery':
-            iconName = focused ? 'basket' : 'basket-outline';
+          case 'Restaurants':
+            iconName = focused ? 'storefront' : 'storefront-outline';
             break;
           case 'Search':
             iconName = focused ? 'search' : 'search-outline';
@@ -98,7 +99,7 @@ const TabNavigator = () => (
     })}
   >
     <Tab.Screen name="Food" component={FoodNavigator} />
-    <Tab.Screen name="Grocery" component={GroceryScreen} />
+    <Tab.Screen name="Restaurants" component={RestaurantScreen} />
     <Tab.Screen name="Search" component={FoodNavigator} />
     <Tab.Screen name="Carts" component={CartScreen} />
     <Tab.Screen name="Account" component={AccountNavigator} />
@@ -157,6 +158,8 @@ const AppNavigator = () => {
         <RootStack.Navigator screenOptions={screenOptions}>
           <RootStack.Screen name="MainTabs" component={TabNavigator} />
           <RootStack.Screen name="Checkout" component={CheckoutScreen} />
+          <RootStack.Screen name="OrderSetup" component={OrderSetupScreen} />
+          <RootStack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
           <RootStack.Screen name="Addresses" component={AddressesScreen} />
         </RootStack.Navigator>
       ) : <AuthNavigator />}

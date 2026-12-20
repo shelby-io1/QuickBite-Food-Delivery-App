@@ -16,8 +16,8 @@ const RestaurantScreen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.headerSection}>
-        <CustomHeader title="Islamabad & Rawalpindi" icon="restaurant" />
-        <Text style={styles.subtitle}>Restaurant details are linked to official business pages.</Text>
+        <CustomHeader title="Restaurants in Attock" icon="restaurant" />
+        <Text style={styles.subtitle}>Explore local restaurants and pickup locations around Attock.</Text>
         <View style={styles.searchContainer}><SearchBar value={search} onChangeText={setSearch} placeholder="Search name, cuisine, or area…" /></View>
       </View>
       {visible.length === 0 ? <View style={styles.empty}><Ionicons name="business-outline" size={56} color={colors.border} /><Text style={styles.emptyText}>No matching restaurants</Text></View> : <FlatList
@@ -34,7 +34,7 @@ const RestaurantScreen = () => {
               <View style={styles.meta}><Ionicons name="location-outline" size={15} color={colors.textLight} /><Text style={styles.metaText}>{item.address}</Text></View>
               <View style={styles.meta}><Ionicons name="time-outline" size={15} color={colors.textLight} /><Text style={styles.metaText}>{item.hours}</Text></View>
               {item.phone ? <View style={styles.meta}><Ionicons name="call-outline" size={15} color={colors.textLight} /><Text style={styles.metaText}>{item.phone}</Text></View> : null}
-              <TouchableOpacity style={styles.source} onPress={() => Linking.openURL(item.sourceUrl)}><Text style={styles.sourceText}>Official details</Text><Ionicons name="open-outline" size={14} color={colors.primary} /></TouchableOpacity>
+              <TouchableOpacity style={styles.source} onPress={() => Linking.openURL(item.sourceUrl)}><Text style={styles.sourceText}>Business details</Text><Ionicons name="open-outline" size={14} color={colors.primary} /></TouchableOpacity>
             </View>
           </View>
         )}

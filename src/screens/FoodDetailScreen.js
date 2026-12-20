@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, Image, ScrollView, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { addFavorite, removeFavorite, getFavorites } from '../services/favoritesService';
 import { fetchMealById } from '../services/api';
@@ -13,6 +13,7 @@ const FoodDetailScreen = ({ route, navigation }) => {
   const [isFav, setIsFav] = useState(false);
   const [favLoading, setFavLoading] = useState(false);
   const [cartLoading, setCartLoading] = useState(false);
+  const [specialInstructions, setSpecialInstructions] = useState('');
   const { addItem } = useCart();
 
   useEffect(() => {
@@ -51,11 +52,8 @@ const FoodDetailScreen = ({ route, navigation }) => {
   const handleAddToCart = async () => {
     setCartLoading(true);
     try {
-      await addItem(meal);
-      Alert.alert('Added to cart', `${meal.strMeal} was added.`, [
-        { text: 'Keep browsing', style: 'cancel' },
-        { text: 'View cart', onPress: () => navigation.navigate('Cart') },
-      ]);
+      await addItem(meal, specialInstructions);
+      navigation.getParent()?.getParent()?.navigate('OrderSetup');
     } catch (error) { Alert.alert('Unavailable', error.message); }
     finally { setCartLoading(false); }
   };
@@ -80,6 +78,8 @@ const FoodDetailScreen = ({ route, navigation }) => {
           <Text style={styles.orderBoxTitle}>{product ? 'Available to order' : 'Recipe details'}</Text>
           {product ? <>
             <Text style={styles.menuPrice}>{formatPrice(product.unitPriceMinor)} <Text style={styles.estimate}>· demo menu price</Text></Text>
+            <Text style={styles.instructionsLabel}>Special instructions</Text>
+            <TextInput style={styles.instructionsInput} value={specialInstructions} onChangeText={setSpecialInstructions} placeholder="Allergies, spice level, or notes for the kitchen" placeholderTextColor={colors.textLight} maxLength={240} multiline />
             <CustomButton title="Add to Cart" onPress={handleAddToCart} loading={cartLoading} style={styles.orderBtn} />
           </> : <Text style={styles.estimate}>This recipe is not in the current order catalog.</Text>}
         </View>
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background }, loading: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: 20 },
   image: { width: '100%', height: 300 }, backBtn: { position: 'absolute', top: 44, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   content: { padding: 20 }, category: { color: colors.primary, textTransform: 'uppercase', fontWeight: '700', fontSize: 12 }, name: { color: colors.text, fontSize: 26, fontWeight: '900', marginTop: 4 }, area: { color: colors.textLight, marginTop: 4 },
-  orderBox: { backgroundColor: colors.card, borderRadius: 16, padding: 16, marginTop: 18 }, orderBoxTitle: { color: colors.text, fontSize: 16, fontWeight: '800' }, menuPrice: { color: colors.primary, fontSize: 18, fontWeight: '800', marginTop: 12 }, estimate: { color: colors.textLight, fontSize: 12, fontWeight: '400' }, orderBtn: { marginTop: 12 },
+  orderBox: { backgroundColor: colors.card, borderRadius: 16, padding: 16, marginTop: 18 }, orderBoxTitle: { color: colors.text, fontSize: 16, fontWeight: '800' }, menuPrice: { color: colors.primary, fontSize: 18, fontWeight: '800', marginTop: 12 }, estimate: { color: colors.textLight, fontSize: 12, fontWeight: '400' }, instructionsLabel: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 14, marginBottom: 6 }, instructionsInput: { minHeight: 70, color: colors.text, textAlignVertical: 'top', backgroundColor: colors.inputBg, borderRadius: 10, padding: 11 }, orderBtn: { marginTop: 12 },
   section: { marginTop: 22 }, sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 10 }, ingredientRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 7 }, bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginRight: 10 }, ingredientText: { color: colors.text, flex: 1, fontSize: 14 }, instructions: { color: colors.text, fontSize: 14, lineHeight: 22 }, favBtn: { marginTop: 24, marginBottom: 30 },
 });
 

@@ -115,7 +115,13 @@ const FoodScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <View style={styles.headerSection}>
-        <CustomHeader title="Browse Food" icon="search" />
+        <View style={styles.titleRow}>
+          <CustomHeader title="Food in Attock" icon="restaurant" />
+          <TouchableOpacity style={styles.favoritesButton} onPress={() => navigation.getParent()?.navigate('Account', { screen: 'Favorites' })} accessibilityRole="button" accessibilityLabel="Open favorites">
+            <Ionicons name="heart" size={23} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
+        <Text style={styles.locationNote}>Attock preview menu · displayed prices are samples while restaurant menus are being confirmed.</Text>
         <View style={styles.searchContainer}>
           <SearchBar
             value={search}
@@ -171,6 +177,9 @@ const styles = StyleSheet.create({
   headerSection: {
     paddingTop: 40,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  favoritesButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  locationNote: { color: colors.textLight, fontSize: 11, lineHeight: 16, marginTop: 2 },
   searchContainer: {
     marginTop: 12,
     marginBottom: 4,

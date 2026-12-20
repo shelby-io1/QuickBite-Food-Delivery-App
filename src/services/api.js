@@ -1,11 +1,14 @@
 const MEALDB_BASE = 'https://www.themealdb.com/api/json/v1/1';
+const ORDERABLE_MEAL_IDS = ['52772', '52795', '53358'];
 
 export const fetchMeals = async (search = '') => {
-  const endpoint = `${MEALDB_BASE}/search.php?s=${encodeURIComponent(search.trim())}`;
-  const response = await fetch(endpoint);
-  if (!response.ok) throw new Error('Failed to fetch meals');
-  const data = await response.json();
-  return data.meals || [];
+  const results = await Promise.all(ORDERABLE_MEAL_IDS.map(async (id) => {
+    const meal = await fetchMealById(id);
+    return meal;
+  }));
+  const available = results.filter(Boolean);
+  const term = search.trim().toLowerCase();
+  return term ? available.filter((meal) => `${meal.strMeal} ${meal.strCategory} ${meal.strArea}`.toLowerCase().includes(term)) : available;
 };
 
 export const fetchMealById = async (id) => {

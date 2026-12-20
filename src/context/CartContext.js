@@ -9,6 +9,7 @@ const cartKey = (uid) => `@quickbite_cart_${uid}`;
 
 export const CartProvider = ({ children }) => {
   const [items, setItems] = useState([]);
+  const [orderOptions, setOrderOptionsState] = useState({ fulfillmentType: 'delivery', requestedTime: '', addressId: '', pickupAddress: '' });
   const [loadedUid, setLoadedUid] = useState(null);
   const [uid, setUid] = useState(auth?.currentUser?.uid || null);
 
@@ -26,13 +27,15 @@ export const CartProvider = ({ children }) => {
       .then((raw) => {
         if (!active) return;
         const stored = raw ? JSON.parse(raw) : [];
-        const safeItems = Array.isArray(stored) ? stored.flatMap((item) => {
+        const storedItems = Array.isArray(stored) ? stored : stored?.items;
+        const safeItems = Array.isArray(storedItems) ? storedItems.flatMap((item) => {
           const product = getMenuItem(item?.mealId);
           return product && Number.isInteger(item?.quantity) && item.quantity > 0 && item.quantity <= 20
-            ? [{ ...product, quantity: item.quantity }]
+            ? [{ ...product, quantity: item.quantity, specialInstructions: typeof item.specialInstructions === 'string' ? item.specialInstructions.slice(0, 240) : '' }]
             : [];
         }) : [];
         setItems(safeItems);
+        setOrderOptionsState({ fulfillmentType: 'delivery', requestedTime: '', addressId: '', pickupAddress: '', ...(stored && !Array.isArray(stored) ? stored.orderOptions : {}) });
         setLoadedUid(uid);
       })
       .catch(() => {
@@ -41,13 +44,14 @@ export const CartProvider = ({ children }) => {
     return () => { active = false; };
   }, [uid]);
 
-  const persist = useCallback(async (next) => {
+  const persist = useCallback(async (next, nextOptions = orderOptions) => {
     if (!uid) throw new Error('Sign in to save your cart.');
-    await AsyncStorage.setItem(cartKey(uid), JSON.stringify(next));
+    await AsyncStorage.setItem(cartKey(uid), JSON.stringify({ items: next, orderOptions: nextOptions }));
     setItems(next);
-  }, [uid]);
+    setOrderOptionsState(nextOptions);
+  }, [uid, orderOptions]);
 
-  const addItem = useCallback(async (meal) => {
+  const addItem = useCallback(async (meal, specialInstructions = '') => {
     if (loadedUid !== uid) throw new Error('Your cart is still loading. Please try again.');
     const product = getMenuItem(meal.idMeal);
     if (!product) throw new Error('This meal is not available to order yet.');
@@ -56,9 +60,10 @@ export const CartProvider = ({ children }) => {
     if (!existing && items.reduce((total, entry) => total + entry.quantity, 0) >= 20) {
       throw new Error('An order can contain at most 20 items.');
     }
+    const note = specialInstructions.trim().slice(0, 240);
     const next = existing
-      ? items.map((entry) => entry.mealId === product.mealId ? { ...entry, quantity: entry.quantity + 1 } : entry)
-      : [...items, { ...product, quantity: 1 }];
+      ? items.map((entry) => entry.mealId === product.mealId ? { ...entry, quantity: entry.quantity + 1, specialInstructions: note || entry.specialInstructions || '' } : entry)
+      : [...items, { ...product, quantity: 1, specialInstructions: specialInstructions.trim().slice(0, 240) }];
     await persist(next);
   }, [items, loadedUid, uid, persist]);
 
@@ -70,13 +75,24 @@ export const CartProvider = ({ children }) => {
   }, [items, persist]);
 
   const clear = useCallback(() => persist([]), [persist]);
+  const setSpecialInstructions = useCallback(async (mealId, value) => {
+    const next = items.map((item) => item.mealId === String(mealId) ? { ...item, specialInstructions: value.slice(0, 240) } : item);
+    await persist(next);
+  }, [items, persist]);
+  const setOrderOptions = useCallback((patch) => {
+    const next = { ...orderOptions, ...patch };
+    return persist(items, next);
+  }, [items, orderOptions, persist]);
   const value = useMemo(() => ({
     items: loadedUid === uid ? items : [],
     addItem,
     setQuantity,
+    setSpecialInstructions,
+    orderOptions,
+    setOrderOptions,
     clear,
     ready: loadedUid === uid,
-  }), [items, loadedUid, uid, addItem, setQuantity, clear]);
+  }), [items, loadedUid, uid, addItem, setQuantity, setSpecialInstructions, orderOptions, setOrderOptions, clear]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };
 
