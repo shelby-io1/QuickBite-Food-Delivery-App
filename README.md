@@ -1,24 +1,28 @@
 # QuickBite
 
-QuickBite is an Expo app with customer, restaurant partner, and administrator modes. Firebase Authentication handles sign-in and email verification. Supabase stores profiles, addresses, favourites, partner applications, restaurants, menus, and orders. Order creation and status changes run through PostgreSQL functions protected by row-level security.
+QuickBite is an Expo food ordering app with customer, restaurant partner, and administrator modes. Supabase provides authentication and stores profiles, addresses, favourites, partner applications, restaurants, menus, and orders. PostgreSQL functions create orders and move them through the partner workflow; row-level security protects customer and partner data.
 
-## Local setup
+## Supabase setup
 
 1. Run `npm install`.
-2. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` (the file is git-ignored). Use the Supabase project's public anon/publishable key only; never put a service role key in the app.
-3. Configure the Supabase project's third-party authentication to trust the Firebase project used by `src/services/firebase.js`. The app sends the signed-in Firebase ID token to Supabase.
-4. In the Supabase SQL Editor, run `supabase/schema.sql`.
-5. In Supabase SQL Editor, grant the initial QuickBite admin role to a trusted Firebase Auth UID:
+2. In Supabase, open **Authentication → Providers → Email** and enable email confirmations. Sign-up requires a Gmail address. Configure the project site URL and allowed redirect URLs under **Authentication → URL Configuration**. Configure SMTP and the confirmation email template under **Authentication → Emails** before production use.
+3. Add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`. Use the project's public anon/publishable key. Never put a service role key in the app. `.env.local` is git-ignored.
+4. Open the Supabase SQL Editor and run `supabase/schema.sql`.
+5. Grant administrator access to a trusted **Supabase Auth user ID** in SQL Editor:
 
    ```sql
    insert into public.user_roles (user_id, role)
-   values ('YOUR_FIREBASE_AUTH_UID', 'admin')
+   values ('YOUR_SUPABASE_AUTH_USER_ID', 'admin')
    on conflict do nothing;
    ```
 
 6. Restart Expo after changing `.env.local`: `npx expo start`.
 
-The SQL schema is local in this repository and is not automatically applied to the hosted Supabase project. Partner applications can then be approved from Admin mode. Online payment providers, delivery integrations, and payouts are not configured; checkout currently supports cash on delivery or pay at pickup.
+The SQL schema is stored in this repository; it is not automatically applied to the hosted database. Partner applications can be approved in Admin mode. Checkout supports cash on delivery or pay at pickup; card payments, delivery integrations, and partner payouts are not connected.
+
+## Existing accounts
+
+Authentication now uses Supabase Auth. Accounts from the previous authentication setup and their data IDs are not automatically copied. Users need to create and verify a Supabase account. Existing admin and partner records must be associated with the new Supabase Auth user IDs before those users can access their prior roles or data.
 
 ## Web preview
 

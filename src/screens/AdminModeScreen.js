@@ -2,8 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import { useRoles } from '../context/RoleContext';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
@@ -43,8 +42,10 @@ export default function AdminModeScreen({ navigation }) {
   const decide = async (application, approved) => {
     setWorkingId(application.id); setMessage('');
     try {
+      const user = await getCurrentUser();
+      if (!user) throw new Error('Please sign in again before reviewing applications.');
       const client = requireSupabase();
-      const { error: appError } = await client.from('partner_applications').update({ status: approved ? 'approved' : 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: auth.currentUser.uid }).eq('id', application.id);
+      const { error: appError } = await client.from('partner_applications').update({ status: approved ? 'approved' : 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user.uid }).eq('id', application.id);
       if (appError) throw appError;
       if (approved) {
         const { error } = await client.from('restaurants').upsert({ application_id: application.id, owner_id: application.owner_id, restaurant_name: application.restaurant_name, cuisine: application.cuisine, phone: application.phone, address: application.address, description: application.description || '', status: 'approved', is_open: true }, { onConflict: 'owner_id' });

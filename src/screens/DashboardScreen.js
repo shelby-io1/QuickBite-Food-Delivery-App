@@ -1,8 +1,7 @@
 import React from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { signOut } from 'firebase/auth';
 import { Ionicons } from '@expo/vector-icons';
-import { auth } from '../services/firebase';
+import { supabase } from '../services/supabase';
 import CustomHeader from '../components/CustomHeader';
 import colors from '../theme/colors';
 import { useRoles } from '../context/RoleContext';
@@ -21,15 +20,14 @@ const general = [
 ];
 
 export default function DashboardScreen({ navigation }) {
-  const user = auth?.currentUser;
-  const { isAdmin, partnerStatus } = useRoles();
+  const { isAdmin, partnerStatus, user } = useRoles();
   const [showLogout, setShowLogout] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState('');
   const logout = async () => {
     setLoggingOut(true);
     setLogoutError('');
-    try { await signOut(auth); setShowLogout(false); }
+    try { const { error } = await supabase.auth.signOut(); if (error) throw error; setShowLogout(false); }
     catch (error) { setLogoutError(error.message || 'Please try again.'); }
     finally { setLoggingOut(false); }
   };
@@ -43,7 +41,7 @@ export default function DashboardScreen({ navigation }) {
     <CustomHeader title="My Account" icon="person" />
     <TouchableOpacity style={styles.profile} onPress={() => navigation.navigate('Profile')} activeOpacity={0.7}>
       <View style={styles.avatar}><Ionicons name="person" size={27} color={colors.textWhite} /></View>
-      <View style={styles.profileCopy}><Text style={styles.name}>{user?.displayName || 'Your profile'}</Text><Text style={styles.email}>{user?.email || 'View and edit your profile'}</Text></View>
+      <View style={styles.profileCopy}><Text style={styles.name}>{user?.user_metadata?.full_name || 'Your profile'}</Text><Text style={styles.email}>{user?.email || 'View and edit your profile'}</Text></View>
       <Ionicons name="create-outline" size={23} color={colors.primary} />
     </TouchableOpacity>
     <View style={styles.shortcuts}>

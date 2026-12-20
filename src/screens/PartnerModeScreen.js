@@ -2,8 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import { useRoles } from '../context/RoleContext';
 import { formatPrice } from '../data/menu';
 import CustomButton from '../components/CustomButton';
@@ -22,9 +21,9 @@ export default function PartnerModeScreen({ navigation }) {
   const [workingId, setWorkingId] = useState('');
   const [message, setMessage] = useState('');
   const [form, setForm] = useState({ name: '', description: '', price: '', image: '' });
-  const uid = auth?.currentUser?.uid;
-
   const load = useCallback(async () => {
+    const user = await getCurrentUser();
+    const uid = user?.uid;
     if (!uid || partnerStatus !== 'approved') { setLoading(false); return; }
     setLoading(true); setMessage('');
     try {
@@ -43,7 +42,7 @@ export default function PartnerModeScreen({ navigation }) {
       setMenu((menuResult.data || []).map((m) => ({ ...m, priceMinor: m.price_minor, isAvailable: m.is_available })));
     } catch (error) { setMessage(error.message || 'Could not load partner data.'); }
     finally { setLoading(false); }
-  }, [uid, partnerStatus]);
+  }, [partnerStatus]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const addMenuItem = async () => {

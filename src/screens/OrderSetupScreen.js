@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import { useCart } from '../context/CartContext';
 import CustomButton from '../components/CustomButton';
 import CustomHeader from '../components/CustomHeader';
@@ -20,9 +19,10 @@ export default function OrderSetupScreen({ navigation, route }) {
   const selectedAddress = addresses.find((address) => address.id === (route.params?.selectedAddress?.id || orderOptions.addressId));
 
   const loadAddresses = useCallback(async () => {
-    if (!auth?.currentUser) return;
+    const user = await getCurrentUser();
+    if (!user) return;
     try {
-      const { data, error } = await requireSupabase().from('addresses').select('*').eq('user_id', auth.currentUser.uid).order('created_at', { ascending: false });
+      const { data, error } = await requireSupabase().from('addresses').select('*').eq('user_id', user.uid).order('created_at', { ascending: false });
       if (error) throw error;
       const loaded = data || [];
       setAddresses(loaded);

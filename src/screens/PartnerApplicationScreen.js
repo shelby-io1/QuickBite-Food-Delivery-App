@@ -1,8 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import { useRoles } from '../context/RoleContext';
 import CustomButton from '../components/CustomButton';
 import CustomHeader from '../components/CustomHeader';
@@ -19,7 +18,7 @@ export default function PartnerApplicationScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     const load = async () => {
-      const user = auth?.currentUser;
+      const user = await getCurrentUser();
       if (!user) return;
       try {
         const { data, error } = await requireSupabase().from('partner_applications').select('*').eq('owner_id', user.uid).maybeSingle();
@@ -36,7 +35,7 @@ export default function PartnerApplicationScreen() {
 
   const update = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
   const submit = async () => {
-    const user = auth?.currentUser;
+    const user = await getCurrentUser();
     if (!user) { setMessage('Sign in before submitting a partner application.'); return; }
     const values = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]));
     if (!values.restaurantName || !values.cuisine || !values.phone || !values.address) { setMessage('Restaurant name, cuisine, phone, and address are required.'); return; }

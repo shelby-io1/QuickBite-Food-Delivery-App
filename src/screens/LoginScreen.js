@@ -10,15 +10,16 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../services/firebase';
+import { requireSupabase } from '../services/supabase';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
 
-const LoginScreen = ({ navigation }) => {
-  const [email, setEmail] = useState('');
+const LoginScreen = ({ navigation, route }) => {
+  const [email, setEmail] = useState(route.params?.email || '');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [notice, setNotice] = useState(route.params?.notice || '');
 
   const validate = () => {
     if (!email.trim()) return 'Please enter your email';
@@ -36,18 +37,15 @@ const LoginScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const { error } = await requireSupabase().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error) throw error;
       Alert.alert('Welcome!', 'Logged in successfully');
     } catch (err) {
-      const message =
-        err.code === 'auth/user-not-found'
-          ? 'No account found with this email'
-          : err.code === 'auth/wrong-password'
-          ? 'Incorrect password'
-          : err.code === 'auth/invalid-credential'
-          ? 'Invalid email or password'
-          : err.message || 'Login failed';
-      Alert.alert('Error', message);
+      const message = err.message?.toLowerCase().includes('not confirmed')
+        ? 'Verify your email before signing in. Check your inbox for the QuickBite confirmation email.'
+        : err.message || 'Login failed';
+      if (message.startsWith('Verify your email')) setNotice(message);
+      else Alert.alert('Error', message);
     } finally {
       setLoading(false);
     }
@@ -59,11 +57,23 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
     try {
-      await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim().toLowerCase());
+      if (error) throw error;
       Alert.alert('Reset email sent', 'Check your inbox for a password reset link.');
     } catch (error) {
       Alert.alert('Could not send reset email', error.message || 'Please try again.');
     }
+  };
+
+  const resendVerification = async () => {
+    if (!email.trim()) { setNotice('Enter your Gmail address above first.'); return; }
+    setResending(true);
+    try {
+      const { error } = await requireSupabase().auth.resend({ type: 'signup', email: email.trim().toLowerCase() });
+      if (error) throw error;
+      setNotice('Verification email sent. Check your inbox and spam folder.');
+    } catch (error) { setNotice(error.message || 'Could not resend the verification email.'); }
+    finally { setResending(false); }
   };
 
   return (
@@ -74,6 +84,7 @@ const LoginScreen = ({ navigation }) => {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Welcome Back</Text>
         <Text style={styles.subtitle}>Sign in to continue ordering</Text>
+        {notice ? <View><Text style={styles.notice}>{notice}</Text><TouchableOpacity onPress={resendVerification} disabled={resending}><Text style={styles.footerLink}>{resending ? 'Sending…' : 'Resend verification email'}</Text></TouchableOpacity></View> : null}
 
         <View style={styles.form}>
           <Text style={styles.label}>Email</Text>
@@ -181,6 +192,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     marginTop: 12,
   },
+  notice: { color: colors.primary, fontSize: 13, lineHeight: 19, marginBottom: 10 },
 });
 
 export default LoginScreen;

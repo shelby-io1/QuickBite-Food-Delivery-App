@@ -2,8 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import CustomHeader from '../components/CustomHeader';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
@@ -19,8 +18,10 @@ export default function AddressesScreen({ navigation, route }) {
 
   const load = useCallback(async () => {
     try {
+      const user = await getCurrentUser();
+      if (!user) return;
       const client = requireSupabase();
-      const { data, error } = await client.from('addresses').select('*').eq('user_id', auth.currentUser.uid).order('created_at', { ascending: false });
+      const { data, error } = await client.from('addresses').select('*').eq('user_id', user.uid).order('created_at', { ascending: false });
       if (error) throw error;
       setAddresses(data || []);
     } catch (error) { setMessage(error.message || 'Could not load addresses.'); }
@@ -32,8 +33,10 @@ export default function AddressesScreen({ navigation, route }) {
     if (!values.recipient_name || !values.phone || !values.line1 || !values.city) { setMessage('Name, phone, street address, and city are required.'); return; }
     setLoading(true); setMessage('');
     try {
+      const user = await getCurrentUser();
+      if (!user) throw new Error('Please sign in before saving an address.');
       const client = requireSupabase();
-      const { error } = await client.from('addresses').insert({ ...values, user_id: auth.currentUser.uid });
+      const { error } = await client.from('addresses').insert({ ...values, user_id: user.uid });
       if (error) throw error;
       setForm(blank);
       await load();
@@ -44,8 +47,10 @@ export default function AddressesScreen({ navigation, route }) {
   const remove = async (id) => {
     setMessage('');
     try {
+      const user = await getCurrentUser();
+      if (!user) throw new Error('Please sign in before removing an address.');
       const client = requireSupabase();
-      const { error } = await client.from('addresses').delete().eq('id', id).eq('user_id', auth.currentUser.uid);
+      const { error } = await client.from('addresses').delete().eq('id', id).eq('user_id', user.uid);
       if (error) throw error;
       await load();
     } catch (error) { setMessage(error.message || 'Could not remove address.'); }

@@ -1,9 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { updateProfile } from 'firebase/auth';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import CustomHeader from '../components/CustomHeader';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
@@ -14,7 +12,7 @@ export default function ProfileScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     const load = async () => {
-      const user = auth?.currentUser;
+      const user = await getCurrentUser();
       if (!user) return;
       let saved = {};
       try {
@@ -29,12 +27,13 @@ export default function ProfileScreen() {
   }, []));
   const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
   const save = async () => {
-    const user = auth?.currentUser;
+    const user = await getCurrentUser();
     if (!user) return;
     if (!form.name.trim()) { Alert.alert('Name required', 'Enter your name to save your profile.'); return; }
     setSaving(true);
     try {
-      await updateProfile(user, { displayName: form.name.trim() });
+      const { error: authError } = await requireSupabase().auth.updateUser({ data: { full_name: form.name.trim() } });
+      if (authError) throw authError;
       const { error } = await requireSupabase().from('profiles').upsert({ user_id: user.uid, email: user.email || '', display_name: form.name.trim(), mobile: form.mobile.trim(), address: form.address.trim(), updated_at: new Date().toISOString() });
       if (error) throw error;
       Alert.alert('Profile saved', 'Your profile details have been updated.');

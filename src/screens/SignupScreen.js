@@ -9,8 +9,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
-import { auth } from '../services/firebase';
+import { requireSupabase } from '../services/supabase';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
 
@@ -41,16 +40,17 @@ const SignupScreen = ({ navigation }) => {
     setMessage('');
     setLoading(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-      await updateProfile(userCredential.user, { displayName: name.trim() });
-      await sendEmailVerification(userCredential.user);
+      const { data, error } = await requireSupabase().auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: { data: { full_name: name.trim() } },
+      });
+      if (error) throw error;
+      if (data.session && !data.user?.email_confirmed_at) await requireSupabase().auth.signOut();
+      setMessage('Account created. Check your inbox for the QuickBite verification email, then sign in.');
+      navigation.navigate('Login', { email: email.trim().toLowerCase(), notice: 'Check your Gmail inbox and verify your QuickBite account before signing in.' });
     } catch (err) {
-      const message =
-        err.code === 'auth/email-already-in-use'
-          ? 'This email is already registered'
-          : err.code === 'auth/weak-password'
-          ? 'Password is too weak'
-          : err.message || 'Registration failed';
+      const message = err.message || 'Registration failed';
       setMessage(message);
     } finally {
       setLoading(false);

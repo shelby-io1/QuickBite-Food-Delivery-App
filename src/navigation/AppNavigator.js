@@ -3,9 +3,7 @@ import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { onAuthStateChanged } from 'firebase/auth';
 import { Ionicons } from '@expo/vector-icons';
-import { auth } from '../services/firebase';
 import colors from '../theme/colors';
 import { RoleProvider } from '../context/RoleContext';
 import { supabase } from '../services/supabase';
@@ -26,7 +24,6 @@ import AddressesScreen from '../screens/AddressesScreen';
 import OrderSetupScreen from '../screens/OrderSetupScreen';
 import PaymentMethodsScreen from '../screens/PaymentMethodsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import VerifyEmailScreen from '../screens/VerifyEmailScreen';
 import PartnerApplicationScreen from '../screens/PartnerApplicationScreen';
 import PartnerModeScreen from '../screens/PartnerModeScreen';
 import AdminModeScreen from '../screens/AdminModeScreen';
@@ -153,30 +150,31 @@ const AppNavigator = () => {
   const [partnerStatus, setPartnerStatus] = useState(null);
 
   useEffect(() => {
-    if (!auth) {
+    if (!supabase) {
       setAuthError(true);
       setAuthLoading(false);
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, (authUser) => {
-      setUser(authUser);
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) setAuthError(true);
+      setUser(data.session?.user || null);
       setAuthLoading(false);
-    }, (error) => {
-      setAuthError(true);
-      setAuthLoading(false);
-    });
-    return unsubscribe;
+    }).catch(() => { if (active) { setAuthError(true); setAuthLoading(false); } });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user || null));
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
     let active = true;
     setIsAdmin(false);
     setPartnerStatus(null);
-    if (!user?.emailVerified) return () => { active = false; };
+    if (!user?.email_confirmed_at) return () => { active = false; };
     if (!supabase) return () => { active = false; };
     Promise.all([
-      supabase.from('user_roles').select('role').eq('user_id', user.uid).eq('role', 'admin').maybeSingle(),
-      supabase.from('partner_applications').select('status').eq('owner_id', user.uid).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle(),
+      supabase.from('partner_applications').select('status').eq('owner_id', user.id).maybeSingle(),
     ]).then(([adminResult, partnerResult]) => {
       if (!active) return;
       setIsAdmin(!adminResult.error && Boolean(adminResult.data));
@@ -197,18 +195,18 @@ const AppNavigator = () => {
     );
   }
 
-  if (authError || !auth) {
-    return <View style={styles.loadingContainer}><Text style={styles.errorTitle}>Sign-in is unavailable</Text><Text style={styles.errorText}>Check the Firebase configuration and network connection, then restart the app.</Text></View>;
+  if (authError || !supabase) {
+    return <View style={styles.loadingContainer}><Text style={styles.errorTitle}>Sign-in is unavailable</Text><Text style={styles.errorText}>Check the Supabase project URL, public key, and network connection, then restart the app.</Text></View>;
   }
 
   return (
-    <RoleProvider value={{ isAdmin, partnerStatus, setPartnerStatus }}>
+    <RoleProvider value={{ isAdmin, partnerStatus, setPartnerStatus, user }}>
     <NavigationContainer>
       {user ? (
-        user.emailVerified ? <RootStack.Navigator screenOptions={screenOptions}>
+        user.email_confirmed_at ? <RootStack.Navigator screenOptions={screenOptions}>
           <RootStack.Screen name="MainTabs" component={TabNavigator} />
           <RootStack.Screen name="ModeWorkspace" component={ModeNavigator} />
-        </RootStack.Navigator> : <VerifyEmailScreen onVerified={() => setUser((currentUser) => currentUser ? { ...currentUser, emailVerified: true } : null)} />
+        </RootStack.Navigator> : <AuthNavigator />
       ) : <AuthNavigator />}
     </NavigationContainer>
     </RoleProvider>

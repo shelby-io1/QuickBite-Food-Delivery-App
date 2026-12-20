@@ -1,8 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import CustomHeader from '../components/CustomHeader';
 import colors from '../theme/colors';
 import { formatPrice } from '../data/menu';
@@ -18,18 +17,18 @@ const OrdersScreen = () => {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [cancelling, setCancelling] = useState('');
-  const userId = auth?.currentUser?.uid;
-
   const load = useCallback(async () => {
-    if (!userId) { setLoading(false); return; }
     setLoading(true); setMessage('');
     try {
+      const user = await getCurrentUser();
+      if (!user) { setOrders([]); return; }
+      const userId = user.uid;
       const { data, error } = await requireSupabase().from('orders').select('*, order_items(*)').eq('user_id', userId).order('created_at', { ascending: false });
       if (error) throw error;
       setOrders(data || []);
     } catch (error) { setMessage(error.message || 'Orders unavailable.'); }
     finally { setLoading(false); }
-  }, [userId]);
+  }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const cancel = async (orderId) => {

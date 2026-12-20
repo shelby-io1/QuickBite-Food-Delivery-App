@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { auth } from '../services/firebase';
-import { requireSupabase } from '../services/supabase';
+import { getCurrentUser, requireSupabase } from '../services/supabase';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../data/menu';
 import CustomButton from '../components/CustomButton';
@@ -16,9 +15,14 @@ export default function CheckoutScreen({ navigation }) {
   const pickup = orderOptions.fulfillmentType === 'pickup';
   const address = addresses.find((entry) => entry.id === orderOptions.addressId);
   useEffect(() => {
-    if (!auth?.currentUser) return;
-    requireSupabase().from('addresses').select('*').eq('user_id', auth.currentUser.uid)
-      .then(({ data, error }) => { if (!error) setAddresses(data || []); });
+    let active = true;
+    (async () => {
+      const user = await getCurrentUser();
+      if (!user) return;
+      const { data, error } = await requireSupabase().from('addresses').select('*').eq('user_id', user.uid);
+      if (!error && active) setAddresses(data || []);
+    })();
+    return () => { active = false; };
   }, []);
 
   return <View style={styles.container}>

@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth } from '../services/firebase';
 import { requireSupabase } from '../services/supabase';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../data/menu';
@@ -20,7 +19,6 @@ export default function RestaurantScreen() {
   const [openId, setOpenId] = useState(null);
 
   const load = useCallback(async () => {
-    if (!auth?.currentUser) { setLoading(false); return; }
     setLoading(true); setMessage('');
     try {
       const client = requireSupabase();

@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../services/firebase';
+import { supabase } from '../services/supabase';
 import { getMenuItem } from '../data/menu';
 
 const CartContext = createContext(null);
@@ -11,11 +10,13 @@ export const CartProvider = ({ children }) => {
   const [items, setItems] = useState([]);
   const [orderOptions, setOrderOptionsState] = useState({ fulfillmentType: 'delivery', requestedTime: '', addressId: '', pickupAddress: '' });
   const [loadedUid, setLoadedUid] = useState(null);
-  const [uid, setUid] = useState(auth?.currentUser?.uid || null);
+  const [uid, setUid] = useState(null);
 
   useEffect(() => {
-    if (!auth) return undefined;
-    return onAuthStateChanged(auth, (user) => setUid(user?.uid || null));
+    if (!supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => setUid(data.session?.user?.id || null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUid(session?.user?.id || null));
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
