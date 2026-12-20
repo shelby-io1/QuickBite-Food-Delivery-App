@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../services/supabase';
-import { getMenuItem } from '../data/menu';
 
 const CartContext = createContext(null);
 const cartKey = (uid) => `@quickbite_cart_${uid}`;
@@ -32,7 +31,7 @@ export const CartProvider = ({ children }) => {
         const safeItems = Array.isArray(storedItems) ? storedItems.flatMap((item) => {
           const product = item?.partnerId && item?.menuItemId && typeof item?.name === 'string' && Number.isInteger(item?.unitPriceMinor)
             ? { mealId: String(item.mealId), partnerId: String(item.partnerId), menuItemId: String(item.menuItemId), name: item.name, image: item.image || null, unitPriceMinor: item.unitPriceMinor, currency: item.currency || 'PKR' }
-            : getMenuItem(item?.mealId);
+            : null;
           return product && Number.isInteger(item?.quantity) && item.quantity > 0 && item.quantity <= 20
             ? [{ ...product, quantity: item.quantity, specialInstructions: typeof item.specialInstructions === 'string' ? item.specialInstructions.slice(0, 240) : '' }]
             : [];
@@ -56,8 +55,7 @@ export const CartProvider = ({ children }) => {
 
   const addItem = useCallback(async (meal, specialInstructions = '') => {
     if (loadedUid !== uid) throw new Error('Your cart is still loading. Please try again.');
-    const isPartnerItem = Boolean(meal?.partnerId && meal?.menuItemId);
-    const product = isPartnerItem ? {
+    const product = meal?.partnerId && meal?.menuItemId ? {
       mealId: String(meal.mealId || `partner_${meal.partnerId}_${meal.menuItemId}`),
       partnerId: String(meal.partnerId),
       menuItemId: String(meal.menuItemId),
@@ -65,7 +63,7 @@ export const CartProvider = ({ children }) => {
       image: meal.image || null,
       unitPriceMinor: meal.unitPriceMinor,
       currency: meal.currency || 'PKR',
-    } : getMenuItem(meal.idMeal || meal.mealId);
+    } : null;
     if (!product) throw new Error('This meal is not available to order yet.');
     if (items.length && items.some((entry) => (entry.partnerId || '') !== (product.partnerId || ''))) {
       throw new Error('Please order from one restaurant at a time. Clear your cart before ordering from another restaurant.');

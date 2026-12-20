@@ -15,12 +15,11 @@ const perks = [
 const general = [
   { label: 'Help center', icon: 'help-circle-outline' },
   { label: 'Become a partner', icon: 'storefront-outline', screen: 'PartnerApplication' },
-  { label: 'QuickBite for business', icon: 'business-outline' },
   { label: 'Terms & policies', icon: 'document-text-outline' },
 ];
 
 export default function DashboardScreen({ navigation }) {
-  const { isAdmin, partnerStatus, user } = useRoles();
+  const { user } = useRoles();
   const [showLogout, setShowLogout] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState('');
@@ -48,8 +47,6 @@ export default function DashboardScreen({ navigation }) {
       <TouchableOpacity style={styles.shortcut} onPress={() => navigation.navigate('Orders')}><Ionicons name="receipt-outline" size={23} color={colors.primary} /><Text style={styles.shortcutText}>Orders</Text></TouchableOpacity>
       <TouchableOpacity style={styles.shortcut} onPress={() => navigation.navigate('Favorites')}><Ionicons name="heart-outline" size={23} color={colors.primary} /><Text style={styles.shortcutText}>Favourites</Text></TouchableOpacity>
     </View>
-    {partnerStatus === 'approved' ? <TouchableOpacity style={styles.modeButton} onPress={() => navigation.getParent()?.getParent()?.navigate('ModeWorkspace', { screen: 'PartnerMode' })}><Ionicons name="storefront-outline" size={21} color={colors.primary} /><Text style={styles.modeButtonText}>Switch to Partner mode</Text><Ionicons name="chevron-forward" size={19} color={colors.textLight} /></TouchableOpacity> : null}
-    {isAdmin ? <TouchableOpacity style={styles.modeButton} onPress={() => navigation.getParent()?.getParent()?.navigate('ModeWorkspace', { screen: 'AdminMode' })}><Ionicons name="shield-checkmark-outline" size={21} color={colors.primary} /><Text style={styles.modeButtonText}>Open QuickBite Admin</Text><Ionicons name="chevron-forward" size={19} color={colors.textLight} /></TouchableOpacity> : null}
     <Text style={styles.sectionTitle}>Perks for you</Text>
     <View style={styles.group}>{perks.map((item, index) => row(item, index, perks))}</View>
     <Text style={[styles.sectionTitle, styles.generalTitle]}>General</Text>

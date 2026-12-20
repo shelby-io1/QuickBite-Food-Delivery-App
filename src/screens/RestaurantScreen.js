@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { requireSupabase } from '../services/supabase';
+import { fetchPublishedRestaurants } from '../services/catalog';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../data/menu';
 import CustomHeader from '../components/CustomHeader';
@@ -21,26 +21,7 @@ export default function RestaurantScreen() {
   const load = useCallback(async () => {
     setLoading(true); setMessage('');
     try {
-      const client = requireSupabase();
-      const { data: approved, error } = await client.from('restaurants').select('*').eq('status', 'approved').eq('is_open', true).order('restaurant_name');
-      if (error) throw error;
-      const withMenu = await Promise.all(approved.map(async (restaurant) => {
-        const { data: items, error: menuError } = await client.from('menu_items').select('*').eq('restaurant_id', restaurant.id).eq('is_available', true).order('created_at', { ascending: false });
-        if (menuError) throw menuError;
-        const menu = (items || []).map((entry) => ({
-          id: entry.id,
-          partnerId: restaurant.id,
-          menuItemId: entry.id,
-          mealId: `partner_${restaurant.id}_${entry.id}`,
-          currency: 'PKR',
-          name: entry.name,
-          description: entry.description,
-          image: entry.image,
-          unitPriceMinor: entry.price_minor,
-        }));
-        return { ...restaurant, menu };
-      }));
-      setRestaurants(withMenu);
+      setRestaurants(await fetchPublishedRestaurants());
     } catch (error) { setMessage(error.message || 'Could not load partner restaurants.'); }
     finally { setLoading(false); }
   }, []);
@@ -73,7 +54,7 @@ export default function RestaurantScreen() {
   </View>;
 
   return <View style={styles.container}>
-    <View style={styles.header}><CustomHeader title="Restaurants in Attock" icon="restaurant" /><Text style={styles.subtitle}>Menus published by local QuickBite partners.</Text><TextInput style={styles.search} value={search} onChangeText={setSearch} placeholder="Search restaurants and meals" placeholderTextColor={colors.textLight} /></View>
+    <View style={styles.header}><CustomHeader title="Food from local partners" icon="restaurant" /><Text style={styles.subtitle}>Only available items published by approved restaurants appear here.</Text><TextInput style={styles.search} value={search} onChangeText={setSearch} placeholder="Search restaurants and meals" placeholderTextColor={colors.textLight} /></View>
     {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
     {loading ? <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /></View> : visible.length ? <FlatList data={visible} keyExtractor={(item) => item.id} renderItem={renderRestaurant} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} /> : <View style={styles.center}><Ionicons name="storefront-outline" size={53} color={colors.border} /><Text style={styles.emptyTitle}>{search ? 'No matches found' : 'No partner menus yet'}</Text><Text style={styles.meta}>{search ? 'Try another restaurant or food name.' : 'Approved restaurants will appear here when they publish menu items.'}</Text><CustomButton title="Refresh restaurants" onPress={load} style={styles.refresh} /></View>}
   </View>;

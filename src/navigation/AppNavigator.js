@@ -13,7 +13,6 @@ import WelcomeScreen from '../screens/WelcomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import DashboardScreen from '../screens/DashboardScreen';
-import FoodScreen from '../screens/FoodScreen';
 import FoodDetailScreen from '../screens/FoodDetailScreen';
 import RestaurantScreen from '../screens/RestaurantScreen';
 import OrdersScreen from '../screens/OrdersScreen';
@@ -27,6 +26,8 @@ import ProfileScreen from '../screens/ProfileScreen';
 import PartnerApplicationScreen from '../screens/PartnerApplicationScreen';
 import PartnerModeScreen from '../screens/PartnerModeScreen';
 import AdminModeScreen from '../screens/AdminModeScreen';
+import AdminAccountScreen from '../screens/AdminAccountScreen';
+import { useRoles } from '../context/RoleContext';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -43,7 +44,7 @@ const screenOptions = {
 
 const FoodNavigator = () => (
   <FoodStack.Navigator screenOptions={screenOptions}>
-    <FoodStack.Screen name="FoodList" component={FoodScreen} />
+    <FoodStack.Screen name="FoodList" component={RestaurantScreen} />
     <FoodStack.Screen name="FoodDetail" component={FoodDetailScreen} />
   </FoodStack.Navigator>
 );
@@ -69,7 +70,11 @@ const CartNavigator = () => (
   </CartStack.Navigator>
 );
 
-const TabNavigator = () => (
+const TabNavigator = () => {
+  const { isAdmin, activeMode, partnerStatus } = useRoles();
+  const adminMode = isAdmin;
+  const partnerMode = ['pending', 'approved'].includes(partnerStatus) && activeMode === 'partner';
+  return (
   <Tab.Navigator
     backBehavior="history"
     screenOptions={({ route }) => ({
@@ -81,17 +86,26 @@ const TabNavigator = () => (
           case 'Food':
             iconName = focused ? 'restaurant' : 'restaurant-outline';
             break;
-          case 'Restaurants':
-            iconName = focused ? 'storefront' : 'storefront-outline';
-            break;
-          case 'Search':
+          case 'Explore':
             iconName = focused ? 'search' : 'search-outline';
+            break;
+          case 'Partner':
+            iconName = focused ? 'storefront' : 'storefront-outline';
             break;
           case 'Carts':
             iconName = focused ? 'cart' : 'cart-outline';
             break;
           case 'Account':
             iconName = focused ? 'person' : 'person-outline';
+            break;
+          case 'Admin':
+            iconName = focused ? 'shield-checkmark' : 'shield-checkmark-outline';
+            break;
+          case 'Applications':
+            iconName = focused ? 'document-text' : 'document-text-outline';
+            break;
+          case 'Orders':
+            iconName = focused ? 'receipt' : 'receipt-outline';
             break;
           default:
             iconName = 'ellipse';
@@ -118,13 +132,21 @@ const TabNavigator = () => (
       },
     })}
   >
-    <Tab.Screen name="Food" component={FoodNavigator} />
-    <Tab.Screen name="Restaurants" component={RestaurantScreen} />
-    <Tab.Screen name="Search" component={FoodNavigator} />
-    <Tab.Screen name="Carts" component={CartNavigator} />
-    <Tab.Screen name="Account" component={AccountNavigator} />
+    {adminMode ? <>
+      <Tab.Screen name="Applications" component={AdminModeScreen} initialParams={{ section: 'Applications' }} />
+      <Tab.Screen name="Restaurants" component={AdminModeScreen} initialParams={{ section: 'Restaurants' }} />
+      <Tab.Screen name="Orders" component={AdminModeScreen} initialParams={{ section: 'Orders' }} />
+      <Tab.Screen name="Account" component={AdminAccountScreen} />
+    </> : <>
+      <Tab.Screen name="Food" component={FoodNavigator} />
+      <Tab.Screen name="Explore" component={RestaurantScreen} options={{ title: 'Explore' }} />
+      <Tab.Screen name="Carts" component={CartNavigator} />
+      {partnerMode ? <Tab.Screen name="Partner" component={PartnerModeScreen} /> : null}
+      <Tab.Screen name="Account" component={AccountNavigator} />
+    </>}
   </Tab.Navigator>
-);
+  );
+};
 
 const AuthNavigator = () => (
   <Stack.Navigator screenOptions={screenOptions}>
@@ -148,6 +170,7 @@ const AppNavigator = () => {
   const [authError, setAuthError] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [partnerStatus, setPartnerStatus] = useState(null);
+  const [roleUserId, setRoleUserId] = useState(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -170,8 +193,8 @@ const AppNavigator = () => {
     let active = true;
     setIsAdmin(false);
     setPartnerStatus(null);
-    if (!user?.email_confirmed_at) return () => { active = false; };
-    if (!supabase) return () => { active = false; };
+    if (!user?.email_confirmed_at || !supabase) { setRoleUserId(null); return () => { active = false; }; }
+    setRoleUserId(null);
     Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle(),
       supabase.from('partner_applications').select('status').eq('owner_id', user.id).maybeSingle(),
@@ -179,7 +202,8 @@ const AppNavigator = () => {
       if (!active) return;
       setIsAdmin(!adminResult.error && Boolean(adminResult.data));
       setPartnerStatus(!partnerResult.error ? partnerResult.data?.status || null : null);
-    }).catch(() => { if (active) { setIsAdmin(false); setPartnerStatus(null); } });
+      setRoleUserId(user.id);
+    }).catch(() => { if (active) { setIsAdmin(false); setPartnerStatus(null); setRoleUserId(user.id); } });
     return () => { active = false; };
   }, [user]);
 
@@ -197,6 +221,10 @@ const AppNavigator = () => {
 
   if (authError || !supabase) {
     return <View style={styles.loadingContainer}><Text style={styles.errorTitle}>Sign-in is unavailable</Text><Text style={styles.errorText}>Check the Supabase project URL, public key, and network connection, then restart the app.</Text></View>;
+  }
+
+  if (user?.email_confirmed_at && roleUserId !== user.id) {
+    return <View style={styles.loadingContainer}><ActivityIndicator size="large" color={colors.primary} /></View>;
   }
 
   return (

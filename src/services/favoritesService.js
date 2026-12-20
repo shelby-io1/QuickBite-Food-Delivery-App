@@ -1,11 +1,16 @@
 import { getCurrentUser, requireSupabase } from './supabase';
+import { fetchPublishedMenuItem } from './catalog';
 
 export const getFavorites = async () => {
   const user = await getCurrentUser();
   if (!user) return [];
   const { data, error } = await requireSupabase().from('favorites').select('*').eq('user_id', user.uid).order('added_at', { ascending: false });
   if (error) throw error;
-  return (data || []).map((item) => ({ id: item.meal_id, name: item.name, image: item.image, category: item.category, addedAt: item.added_at }));
+  const published = await Promise.all((data || []).map(async (favorite) => {
+    const item = await fetchPublishedMenuItem(favorite.meal_id);
+    return item ? { ...item, id: item.mealId, addedAt: favorite.added_at } : null;
+  }));
+  return published.filter(Boolean);
 };
 
 export const addFavorite = async (item) => {

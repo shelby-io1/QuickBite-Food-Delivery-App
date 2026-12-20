@@ -15,7 +15,7 @@ const FoodCard = ({
 }) => {
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.9}>
-      <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
+      {image ? <Image source={{ uri: image }} style={styles.image} resizeMode="cover" /> : <View style={[styles.image, styles.imageFallback]}><Ionicons name="fast-food-outline" size={42} color={colors.primary} /></View>}
       <View style={styles.overlay}>
         {category ? (
           <View style={styles.categoryBadge}>
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 180,
   },
+  imageFallback: { backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center' },
   overlay: {
     position: 'absolute',
     top: 0,

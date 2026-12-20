@@ -1,5 +1,4 @@
--- QuickBite MVP schema. Apply in Supabase SQL Editor after enabling Firebase
--- as a third-party Auth provider for this project's Firebase project.
+-- QuickBite MVP schema for Supabase Auth and the Supabase Postgres database.
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (

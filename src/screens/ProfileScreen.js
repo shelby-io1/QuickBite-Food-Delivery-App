@@ -36,7 +36,7 @@ export default function ProfileScreen() {
       if (authError) throw authError;
       const { error } = await requireSupabase().from('profiles').upsert({ user_id: user.uid, email: user.email || '', display_name: form.name.trim(), mobile: form.mobile.trim(), address: form.address.trim(), updated_at: new Date().toISOString() });
       if (error) throw error;
-      Alert.alert('Profile saved', 'Your profile details have been updated.');
+      Alert.alert('Settings saved', 'Your settings are saved.');
     } catch (error) { Alert.alert('Could not save profile', error.message); }
     finally { setSaving(false); }
   };

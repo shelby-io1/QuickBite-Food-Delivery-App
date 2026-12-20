@@ -9,8 +9,8 @@ import colors from '../theme/colors';
 
 const blank = { restaurantName: '', cuisine: '', phone: '', address: '', description: '' };
 
-export default function PartnerApplicationScreen() {
-  const { setPartnerStatus } = useRoles();
+export default function PartnerApplicationScreen({ navigation }) {
+  const { setPartnerStatus, setActiveMode } = useRoles();
   const [form, setForm] = useState(blank);
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -18,6 +18,7 @@ export default function PartnerApplicationScreen() {
   useFocusEffect(useCallback(() => {
     let active = true;
     const load = async () => {
+      setMessage('');
       const user = await getCurrentUser();
       if (!user) return;
       try {
@@ -48,7 +49,9 @@ export default function PartnerApplicationScreen() {
       if (error) throw error;
       setStatus('pending');
       setPartnerStatus?.('pending');
+      setActiveMode?.('partner');
       setMessage('Application submitted. QuickBite will review your restaurant details.');
+      requestAnimationFrame(() => navigation.getParent()?.navigate('Partner'));
     } catch (error) { setMessage(error.message || 'Could not submit your application.'); }
     finally { setLoading(false); }
   };
@@ -62,7 +65,7 @@ export default function PartnerApplicationScreen() {
   ];
   return <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <CustomHeader title="Become a partner" icon="storefront-outline" />
-    {status ? <View style={styles.statusCard}><Text style={styles.statusTitle}>Application {status}</Text><Text style={styles.statusCopy}>{status === 'approved' ? 'Your restaurant is approved. Switch to Partner mode from Account.' : status === 'rejected' ? 'Please contact QuickBite support if you want to submit updated details.' : 'Your details are with the QuickBite team for review.'}</Text></View> : <Text style={styles.intro}>Tell us about your restaurant. Approved partners can publish a menu and manage customer orders.</Text>}
+    {status ? <View style={styles.statusCard}><Text style={styles.statusTitle}>Application {status}</Text><Text style={styles.statusCopy}>{status === 'approved' ? 'Your restaurant is approved. Partner tools are available in the Partner section.' : status === 'rejected' ? 'Please contact QuickBite support if you want to submit updated details.' : 'Your details are with the QuickBite team for review.'}</Text></View> : <Text style={styles.intro}>Tell us about your restaurant. Approved partners can publish a menu and manage customer orders.</Text>}
     {!status ? <View style={styles.card}>{fields.map(([key, label, placeholder, multiline]) => <View key={key} style={styles.field}><Text style={styles.label}>{label}</Text><TextInput style={[styles.input, multiline && styles.multiline]} value={form[key]} onChangeText={update(key)} placeholder={placeholder} placeholderTextColor={colors.textLight} multiline={Boolean(multiline)} /></View>)}<CustomButton title="Submit for review" onPress={submit} loading={loading} /></View> : null}
     {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
   </ScrollView>;

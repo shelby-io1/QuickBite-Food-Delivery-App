@@ -43,7 +43,7 @@ const CartScreen = ({ navigation }) => {
   return <View style={styles.container}>
     <CustomHeader title="Your Cart" icon="cart" />
     {!ready ? <Text style={styles.note}>Loading cart…</Text> : items.length === 0 ? <View style={styles.empty}>
-      <Ionicons name="cart-outline" size={62} color={colors.border} /><Text style={styles.emptyTitle}>Your cart is empty</Text><Text style={styles.note}>Add an available meal from Food in Attock.</Text>
+      <Ionicons name="cart-outline" size={62} color={colors.border} /><Text style={styles.emptyTitle}>Your cart is empty</Text><Text style={styles.note}>Browse current partner menus to add items.</Text>
     </View> : <>
       <FlatList data={items} renderItem={renderItem} keyExtractor={(item) => item.mealId} contentContainerStyle={styles.list} ListHeaderComponent={<TouchableOpacity style={styles.orderCard} onPress={() => navigation.navigate('OrderSetup')}>
         <Ionicons name={fulfillment === 'delivery' ? 'bicycle-outline' : 'bag-handle-outline'} size={21} color={colors.primary} />
