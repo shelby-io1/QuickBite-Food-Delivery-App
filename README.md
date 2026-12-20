@@ -4,7 +4,7 @@ QuickBite is a food discovery and ordering app for Attock, Pakistan. It is built
 
 ## Download QuickBite 2.0
 
-Open the [QuickBite v2.0 GitHub release](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/tag/v2.0) for release notes and downloads. The release entry currently has no APK asset; the v2.0 Android APK must be built and attached before this is a working download.
+Download the **QuickBite 2.0 Android APK** from the [direct APK link](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/download/v2.0/QuickBite-v2.0.apk), or open the [v2.0 GitHub release](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/tag/v2.0) for release details. Android build number: **7**.
 
 ## App modes and features
 
@@ -105,7 +105,7 @@ Export a static web build to `dist/`:
 npx expo export --platform web
 ```
 
-`index.html` is the separate QuickBite landing page. Its Android download buttons point to the v2.0 APK asset URL; publish the APK asset to the GitHub release before sharing the page as a working download.
+`index.html` is the separate QuickBite landing page. Its Android download buttons link directly to the v2.0 APK asset on GitHub.
 
 ## Build an Android APK
 
