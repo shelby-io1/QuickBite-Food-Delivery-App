@@ -1,10 +1,10 @@
 # QuickBite
 
-QuickBite is a food discovery and ordering app for Attock, Pakistan. It is built with Expo and React Native and uses Supabase for authentication, PostgreSQL data, and menu photo storage. The Android application version is **2.0**.
+QuickBite is a food discovery and ordering app for Attock, Pakistan. It is built with Expo and React Native and uses Supabase for authentication, PostgreSQL data, and menu photo storage. The Android application version is **2.1**.
 
-## Download QuickBite 2.0
+## Download QuickBite 2.1
 
-Download the **QuickBite 2.0 Android APK** from the [direct APK link](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/download/v2.0/QuickBite-v2.0.apk), or open the [v2.0 GitHub release](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/tag/v2.0) for release details. Android build number: **7**.
+Download the **QuickBite 2.1 Android APK** from the [direct APK link](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/download/v2.1/QuickBite-v2.1.apk), or open the [v2.1 GitHub release](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/tag/v2.1) for release details. Android build number is incremented by EAS for this build.
 
 ## App modes and features
 
@@ -107,7 +107,7 @@ Export a static web build to `dist/`:
 npx expo export --platform web
 ```
 
-`index.html` is the separate QuickBite landing page. Its Android download buttons link directly to the v2.0 APK asset on GitHub.
+`index.html` is the separate QuickBite landing page. Its Android download buttons link directly to the v2.1 APK asset on GitHub.
 
 ## Build an Android APK
 
