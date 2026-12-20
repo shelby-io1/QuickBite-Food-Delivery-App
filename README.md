@@ -1,16 +1,81 @@
 # QuickBite
 
-QuickBite is an Expo food ordering app with customer, restaurant partner, and administrator modes. Supabase provides authentication and stores profiles, addresses, favourites, partner applications, restaurants, menus, and orders. PostgreSQL functions create orders and move them through the partner workflow; row-level security protects customer and partner data.
+QuickBite is a food discovery and ordering app for Attock, Pakistan. It is built with Expo and React Native and uses Supabase for authentication, PostgreSQL data, and menu photo storage. The Android application version is **2.0**.
 
-## Supabase setup
+## Download QuickBite 2.0
 
-1. Run `npm install`.
-2. In Supabase, open **Authentication → Providers → Email** and enable email confirmations. Sign-up requires a Gmail address. Configure the project site URL and allowed redirect URLs under **Authentication → URL Configuration**. Configure SMTP and the confirmation email template under **Authentication → Emails** before production use.
-3. Add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`. Use the project's public anon/publishable key. Never put a service role key in the app. `.env.local` is git-ignored.
-4. Open the Supabase SQL Editor and run `supabase/schema.sql`.
-5. On an existing project, also run `supabase/menu_image_storage.sql` to enable partner menu photo uploads.
-6. On an existing project, run the latest `supabase/admin_users.sql` to enable the paginated users list, role badges, and admin account/restaurant suspension and deletion actions. This migration creates admin-only database functions; the app does not use a service role key.
-7. Grant administrator access to a trusted **Supabase Auth user ID** in SQL Editor:
+Open the [QuickBite v2.0 GitHub release](https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/tag/v2.0) for release notes and downloads. The release entry currently has no APK asset; the v2.0 Android APK must be built and attached before this is a working download.
+
+## App modes and features
+
+QuickBite uses the signed-in user's account and approved partner application to present the appropriate navigation and screens. Admins have a dedicated workspace; partners enter the partner experience after their application is approved. There is no in-app mode switcher.
+
+### Customer
+
+- Home screen for discovering published food and restaurants.
+- Search restaurants, cuisines, and menu items.
+- View restaurant menus and add items to the cart.
+- Check out with cash on delivery for delivery orders or pay at pickup for pickup orders.
+- Manage profile details and saved delivery addresses.
+- Review orders and favourites from the account area.
+- Access help, terms and policies, invite-a-friend, and account options.
+
+### Restaurant partner
+
+- Apply to list a restaurant. Admin review is required before the partner can manage a published restaurant.
+- Add and manage menu items, including selecting menu photos from the device.
+- Set menu item availability and pause or resume accepting orders.
+- View and update restaurant order workflow from the partner navigation.
+
+### QuickBite admin
+
+- Review and approve or reject partner applications.
+- View, suspend, restore, and delete restaurants.
+- Review orders.
+- Browse users 50 at a time, with admin, partner, and customer role badges.
+- Suspend, restore, or delete user accounts. Destructive actions require confirmation, and the database blocks deleting or suspending the current or last administrator.
+- Manage the admin account and sign out.
+
+## Technology
+
+- Expo SDK 54, React Native 0.81, and React Navigation.
+- Supabase Auth for sign-up, sign-in, and email verification.
+- Supabase PostgreSQL for profiles, partner applications, restaurants, menus, addresses, favourites, and orders.
+- Supabase Storage for partner menu photos.
+- PostgreSQL row-level security and admin-only database functions for protected operations.
+
+The app expects a Gmail address during sign-up and Supabase email confirmation to be enabled. The email provider must be configured in Supabase for production delivery.
+
+## Local development
+
+### Requirements
+
+- Node.js and npm.
+- An Expo-compatible Android device or emulator for native development.
+- A Supabase project for sign-in and database-backed features.
+
+### Install and configure
+
+1. Install dependencies:
+
+   ```sh
+   npm install
+   ```
+
+2. Create `.env.local` in the project root:
+
+   ```dotenv
+   EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY
+   ```
+
+   Use only the public anon or publishable key in the mobile app. Never put a Supabase service role or secret key in the app or commit it to Git.
+
+3. In Supabase, enable email confirmations under **Authentication → Providers → Email**. Set the site URL and allowed redirect URLs under **Authentication → URL Configuration**. Configure SMTP and the verification email template under **Authentication → Emails** before production use.
+
+4. In the Supabase SQL Editor, run `supabase/schema.sql` for a new project. On an existing project, run `supabase/menu_image_storage.sql` and the latest `supabase/admin_users.sql` to add or update the menu photo bucket, admin user listing, role data, and account/restaurant administration functions.
+
+5. Grant admin access to a trusted Supabase Auth user ID in the SQL Editor:
 
    ```sql
    insert into public.user_roles (user_id, role)
@@ -18,14 +83,49 @@ QuickBite is an Expo food ordering app with customer, restaurant partner, and ad
    on conflict do nothing;
    ```
 
-8. Restart Expo after changing `.env.local`: `npx expo start`.
+6. Start Expo:
 
-The SQL schema is stored in this repository; it is not automatically applied to the hosted database. Partner applications can be approved in Admin mode. Checkout supports cash on delivery or pay at pickup; card payments, delivery integrations, and partner payouts are not connected.
+   ```sh
+   npx expo start
+   ```
 
-## Existing accounts
-
-Authentication now uses Supabase Auth. Accounts from the previous authentication setup and their data IDs are not automatically copied. Users need to create and verify a Supabase account. Existing admin and partner records must be associated with the new Supabase Auth user IDs before those users can access their prior roles or data.
+The SQL files are stored in this repository; they are not automatically applied to the hosted Supabase project. The mobile app uses the public Supabase key and database policies; admin operations are checked in database functions.
 
 ## Web preview
 
-Run `npx expo start --web` to serve the app locally. `npx expo export --platform web` creates a static web build in `dist/`.
+Run the Expo web preview locally:
+
+```sh
+npx expo start --web
+```
+
+Export a static web build to `dist/`:
+
+```sh
+npx expo export --platform web
+```
+
+`index.html` is the separate QuickBite landing page. Its Android download buttons point to the v2.0 APK asset URL; publish the APK asset to the GitHub release before sharing the page as a working download.
+
+## Build an Android APK
+
+The EAS preview profile is configured to create an installable APK:
+
+```sh
+npx eas-cli build --platform android --profile preview
+```
+
+The production profile creates an Android App Bundle for store distribution:
+
+```sh
+npx eas-cli build --platform android --profile production
+```
+
+EAS uses the project ID in `app.json` and remote Android build-number management configured in `eas.json`.
+
+## Current service limits
+
+- Online ordering uses Supabase and the supported cash-on-delivery or pay-at-pickup flows.
+- Card payments, delivery dispatch integrations, and partner payouts are not connected.
+- The Supabase schema must be applied to the target project before database-backed screens and admin tools can use it.
+- Existing accounts from a previous auth provider are not migrated automatically. Users need Supabase accounts, and existing role records must be associated with the corresponding Supabase Auth user IDs.
