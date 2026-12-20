@@ -30,7 +30,7 @@ export const CartProvider = ({ children }) => {
         const storedItems = Array.isArray(stored) ? stored : stored?.items;
         const safeItems = Array.isArray(storedItems) ? storedItems.flatMap((item) => {
           const product = item?.partnerId && item?.menuItemId && typeof item?.name === 'string' && Number.isInteger(item?.unitPriceMinor)
-            ? { mealId: String(item.mealId), partnerId: String(item.partnerId), menuItemId: String(item.menuItemId), name: item.name, image: item.image || null, unitPriceMinor: item.unitPriceMinor, currency: item.currency || 'PKR' }
+            ? { mealId: String(item.mealId), partnerId: String(item.partnerId), menuItemId: String(item.menuItemId), name: item.name, image: item.image || null, restaurantName: item.restaurantName || '', restaurantAddress: item.restaurantAddress || '', unitPriceMinor: item.unitPriceMinor, currency: item.currency || 'PKR' }
             : null;
           return product && Number.isInteger(item?.quantity) && item.quantity > 0 && item.quantity <= 20
             ? [{ ...product, quantity: item.quantity, specialInstructions: typeof item.specialInstructions === 'string' ? item.specialInstructions.slice(0, 240) : '' }]
@@ -60,6 +60,8 @@ export const CartProvider = ({ children }) => {
       partnerId: String(meal.partnerId),
       menuItemId: String(meal.menuItemId),
       name: meal.name,
+      restaurantName: meal.restaurantName || '',
+      restaurantAddress: meal.restaurantAddress || '',
       image: meal.image || null,
       unitPriceMinor: meal.unitPriceMinor,
       currency: meal.currency || 'PKR',

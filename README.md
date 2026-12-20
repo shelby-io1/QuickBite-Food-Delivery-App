@@ -15,7 +15,9 @@ QuickBite uses the signed-in user's account and approved partner application to 
 - Home screen for discovering published food and restaurants.
 - Search restaurants, cuisines, and menu items.
 - View restaurant menus and add items to the cart.
+- Save and remove favourites with the heart control on a food item.
 - Check out with cash on delivery for delivery orders or pay at pickup for pickup orders.
+- Automatically use the selected restaurant address for pickup, with the option to edit it.
 - Manage profile details and saved delivery addresses.
 - Review orders and favourites from the account area.
 - Access help, terms and policies, invite-a-friend, and account options.
@@ -31,7 +33,7 @@ QuickBite uses the signed-in user's account and approved partner application to 
 
 - Review and approve or reject partner applications.
 - View, suspend, restore, and delete restaurants.
-- Review orders.
+- Review orders with customer and partner names; open an order for customer contact, fulfillment, items, and total details.
 - Browse users 50 at a time, with admin, partner, and customer role badges.
 - Suspend, restore, or delete user accounts. Destructive actions require confirmation, and the database blocks deleting or suspending the current or last administrator.
 - Manage the admin account and sign out.

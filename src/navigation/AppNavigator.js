@@ -43,6 +43,9 @@ const ModeStack = createStackNavigator();
 const screenOptions = {
   headerShown: false,
   cardStyle: { backgroundColor: colors.background },
+  cardStyleInterpolator: ({ current }) => ({ cardStyle: { backgroundColor: colors.background, opacity: current.progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) } }),
+  transitionSpec: { open: { animation: 'timing', config: { duration: 240 } }, close: { animation: 'timing', config: { duration: 200 } } },
+  detachPreviousScreen: false,
 };
 
 const FoodNavigator = () => (
@@ -59,6 +62,7 @@ const AccountNavigator = () => (
     <AccountStack.Screen name="Restaurant" component={RestaurantScreen} />
     <AccountStack.Screen name="Orders" component={OrdersScreen} />
     <AccountStack.Screen name="Favorites" component={FavoritesScreen} />
+    <AccountStack.Screen name="Addresses" component={AddressesScreen} />
     <AccountStack.Screen name="PartnerApplication" component={PartnerApplicationScreen} />
     <AccountStack.Screen name="HelpCenter" component={HelpCenterScreen} />
     <AccountStack.Screen name="TermsPolicies" component={TermsPoliciesScreen} />

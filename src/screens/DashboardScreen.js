@@ -71,6 +71,7 @@ export default function DashboardScreen({ navigation }) {
     <View style={styles.shortcuts}>
       <TouchableOpacity style={styles.shortcut} onPress={() => navigation.navigate('Orders')}><Ionicons name="receipt-outline" size={23} color={colors.primary} /><Text style={styles.shortcutText}>Orders</Text></TouchableOpacity>
       <TouchableOpacity style={styles.shortcut} onPress={() => navigation.navigate('Favorites')}><Ionicons name="heart-outline" size={23} color={colors.primary} /><Text style={styles.shortcutText}>Favourites</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.shortcut} onPress={() => navigation.navigate('Addresses')}><Ionicons name="location-outline" size={23} color={colors.primary} /><Text style={styles.shortcutText}>Addresses</Text></TouchableOpacity>
     </View>
     <Text style={styles.sectionTitle}>Perks for you</Text>
     <View style={styles.group}>{perks.map((item, index) => row(item, index, perks))}</View>

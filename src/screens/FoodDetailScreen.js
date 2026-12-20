@@ -73,7 +73,7 @@ export default function FoodDetailScreen({ route, navigation }) {
     <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={colors.textWhite} /></TouchableOpacity>
     <View style={styles.content}>
       {meal.category ? <Text style={styles.category}>{meal.category}</Text> : null}
-      <Text style={styles.name}>{meal.name}</Text>
+      <View style={styles.titleRow}><Text style={styles.name}>{meal.name}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={isFav ? 'Remove from favorites' : 'Add to favorites'} onPress={toggleFavorite} disabled={favLoading} style={styles.favBtn}><Ionicons name={isFav ? 'heart' : 'heart-outline'} size={27} color={isFav ? colors.danger : colors.primary} /></TouchableOpacity></View>
       {meal.restaurantName ? <Text style={styles.area}>From {meal.restaurantName}</Text> : null}
       {meal.description ? <Text style={styles.description}>{meal.description}</Text> : null}
       <View style={styles.orderBox}>
@@ -83,7 +83,6 @@ export default function FoodDetailScreen({ route, navigation }) {
         <TextInput style={styles.instructionsInput} value={specialInstructions} onChangeText={setSpecialInstructions} placeholder="Allergies, spice level, or notes for the kitchen" placeholderTextColor={colors.textLight} maxLength={240} multiline />
         <CustomButton title="Add to Cart" onPress={addToCart} loading={cartLoading} style={styles.orderBtn} />
       </View>
-      <CustomButton title={isFav ? 'Remove from Favorites' : 'Add to Favorites'} variant={isFav ? 'outline' : 'primary'} onPress={toggleFavorite} loading={favLoading} style={styles.favBtn} />
     </View>
   </ScrollView>;
 }
@@ -95,9 +94,9 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: 300 }, imageFallback: { backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center' },
   backBtn: { position: 'absolute', top: 44, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   content: { padding: 20 }, category: { color: colors.primary, textTransform: 'uppercase', fontWeight: '700', fontSize: 12 },
-  name: { color: colors.text, fontSize: 26, fontWeight: '900', marginTop: 4 }, area: { color: colors.textLight, marginTop: 4 }, description: { color: colors.textLight, fontSize: 14, lineHeight: 21, marginTop: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 }, name: { color: colors.text, fontSize: 26, fontWeight: '900', marginTop: 4, flex: 1 }, area: { color: colors.textLight, marginTop: 4 }, description: { color: colors.textLight, fontSize: 14, lineHeight: 21, marginTop: 12 },
   orderBox: { backgroundColor: colors.card, borderRadius: 16, padding: 16, marginTop: 18 }, orderBoxTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   menuPrice: { color: colors.primary, fontSize: 18, fontWeight: '800', marginTop: 12 }, instructionsLabel: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 14, marginBottom: 6 },
   instructionsInput: { minHeight: 70, color: colors.text, textAlignVertical: 'top', backgroundColor: colors.inputBg, borderRadius: 10, padding: 11 },
-  orderBtn: { marginTop: 12 }, favBtn: { marginTop: 18, marginBottom: 30 },
+  orderBtn: { marginTop: 12 }, favBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
 });

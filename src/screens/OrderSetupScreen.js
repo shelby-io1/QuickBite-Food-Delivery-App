@@ -10,12 +10,15 @@ import colors from '../theme/colors';
 const times = ['ASAP (30–45 min)', 'In about 1 hour', 'Today, 6:00 PM', 'Today, 7:00 PM'];
 
 export default function OrderSetupScreen({ navigation, route }) {
-  const { orderOptions, setOrderOptions } = useCart();
+  const { orderOptions, setOrderOptions, items } = useCart();
   const [addresses, setAddresses] = useState([]);
   const [pickupAddress, setPickupAddress] = useState(orderOptions.pickupAddress || '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const fulfillmentType = orderOptions.fulfillmentType || 'delivery';
+  const restaurant = items[0];
+  const restaurantAddress = restaurant?.restaurantAddress || '';
+  const pickupFrom = restaurantAddress || orderOptions.pickupAddress || '';
   const selectedAddress = addresses.find((address) => address.id === (route.params?.selectedAddress?.id || orderOptions.addressId));
 
   const loadAddresses = useCallback(async () => {
@@ -57,7 +60,7 @@ export default function OrderSetupScreen({ navigation, route }) {
       <CustomHeader title="Delivery or pickup" icon="navigate" />
       <Text style={styles.subtitle}>Choose how you want to get your order in Attock.</Text>
       <View style={styles.segment}>
-        {['delivery', 'pickup'].map((type) => <TouchableOpacity key={type} style={[styles.segmentOption, fulfillmentType === type && styles.selectedSegment]} onPress={() => setOrderOptions({ fulfillmentType: type })}>
+      {['delivery', 'pickup'].map((type) => <TouchableOpacity key={type} style={[styles.segmentOption, fulfillmentType === type && styles.selectedSegment]} onPress={() => { if (type === 'pickup' && pickupFrom) setPickupAddress(pickupFrom); setOrderOptions({ fulfillmentType: type, ...(type === 'pickup' && pickupFrom ? { pickupAddress: pickupFrom } : {}) }); }}>
           <Ionicons name={type === 'delivery' ? 'bicycle-outline' : 'bag-handle-outline'} size={20} color={fulfillmentType === type ? colors.background : colors.textLight} />
           <Text style={[styles.segmentText, fulfillmentType === type && styles.selectedText]}>{type === 'delivery' ? 'Delivery' : 'Pick-up'}</Text>
         </TouchableOpacity>)}
@@ -78,7 +81,7 @@ export default function OrderSetupScreen({ navigation, route }) {
         <TouchableOpacity style={styles.addAddress} onPress={() => navigation.navigate('Addresses', { select: true, returnTo: 'OrderSetup' })}><Ionicons name="add-circle-outline" size={20} color={colors.primary} /><Text style={styles.addAddressText}>Add a delivery address</Text></TouchableOpacity>
       </> : <View style={styles.pickupCard}>
         <Ionicons name="location-outline" size={22} color={colors.primary} />
-        <View style={styles.addressCopy}><Text style={styles.addressTitle}>Pick-up from (hotel or restaurant address)</Text><TextInput style={styles.pickupInput} value={pickupAddress} onChangeText={setPickupAddress} placeholder="Enter collection address" placeholderTextColor={colors.textLight} /></View>
+        <View style={styles.addressCopy}><Text style={styles.addressTitle}>Pick-up from {restaurant?.restaurantName || 'restaurant'}</Text><TextInput style={styles.pickupInput} value={pickupAddress || pickupFrom} onChangeText={setPickupAddress} placeholder="Restaurant collection address" placeholderTextColor={colors.textLight} /></View>
       </View>}
       {message ? <Text accessibilityRole="alert" style={styles.errorMessage}>{message}</Text> : null}
     </ScrollView>

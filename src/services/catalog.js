@@ -10,6 +10,7 @@ const toProduct = (restaurant, item) => ({
   image: item.image || '',
   category: restaurant.cuisine || '',
   restaurantName: restaurant.restaurant_name,
+  restaurantAddress: restaurant.address || '',
   unitPriceMinor: item.price_minor,
   currency: 'PKR',
 });
