@@ -29,7 +29,9 @@ export const CartProvider = ({ children }) => {
         const stored = raw ? JSON.parse(raw) : [];
         const storedItems = Array.isArray(stored) ? stored : stored?.items;
         const safeItems = Array.isArray(storedItems) ? storedItems.flatMap((item) => {
-          const product = getMenuItem(item?.mealId);
+          const product = item?.partnerId && item?.menuItemId && typeof item?.name === 'string' && Number.isInteger(item?.unitPriceMinor)
+            ? { mealId: String(item.mealId), partnerId: String(item.partnerId), menuItemId: String(item.menuItemId), name: item.name, image: item.image || null, unitPriceMinor: item.unitPriceMinor, currency: item.currency || 'PKR' }
+            : getMenuItem(item?.mealId);
           return product && Number.isInteger(item?.quantity) && item.quantity > 0 && item.quantity <= 20
             ? [{ ...product, quantity: item.quantity, specialInstructions: typeof item.specialInstructions === 'string' ? item.specialInstructions.slice(0, 240) : '' }]
             : [];
@@ -53,8 +55,20 @@ export const CartProvider = ({ children }) => {
 
   const addItem = useCallback(async (meal, specialInstructions = '') => {
     if (loadedUid !== uid) throw new Error('Your cart is still loading. Please try again.');
-    const product = getMenuItem(meal.idMeal);
+    const isPartnerItem = Boolean(meal?.partnerId && meal?.menuItemId);
+    const product = isPartnerItem ? {
+      mealId: String(meal.mealId || `partner_${meal.partnerId}_${meal.menuItemId}`),
+      partnerId: String(meal.partnerId),
+      menuItemId: String(meal.menuItemId),
+      name: meal.name,
+      image: meal.image || null,
+      unitPriceMinor: meal.unitPriceMinor,
+      currency: meal.currency || 'PKR',
+    } : getMenuItem(meal.idMeal || meal.mealId);
     if (!product) throw new Error('This meal is not available to order yet.');
+    if (items.length && items.some((entry) => (entry.partnerId || '') !== (product.partnerId || ''))) {
+      throw new Error('Please order from one restaurant at a time. Clear your cart before ordering from another restaurant.');
+    }
     const existing = items.find((entry) => entry.mealId === product.mealId);
     if (existing?.quantity >= 20) throw new Error('The maximum quantity for an item is 20.');
     if (!existing && items.reduce((total, entry) => total + entry.quantity, 0) >= 20) {

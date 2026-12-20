@@ -1,70 +1,36 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from './firebase';
-
-const favoritesKey = () => auth?.currentUser?.uid
-  ? `@quickbite_favorites_${auth.currentUser.uid}`
-  : null;
+import { requireSupabase } from './supabase';
 
 export const getFavorites = async () => {
-  try {
-    const key = favoritesKey();
-    if (!key) return [];
-    const data = await AsyncStorage.getItem(key);
-    return data ? JSON.parse(data) : [];
-  } catch (error) {
-    console.error('Error getting favorites:', error);
-    return [];
-  }
+  const user = auth?.currentUser;
+  if (!user) return [];
+  const { data, error } = await requireSupabase().from('favorites').select('*').eq('user_id', user.uid).order('added_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((item) => ({ id: item.meal_id, name: item.name, image: item.image, category: item.category, addedAt: item.added_at }));
 };
 
 export const addFavorite = async (item) => {
-  try {
-    const key = favoritesKey();
-    if (!key) return false;
-    const favorites = await getFavorites();
-    const exists = favorites.some((fav) => fav.id === item.id);
-    if (exists) return false;
-    const updated = [...favorites, { ...item, addedAt: new Date().toISOString() }];
-    await AsyncStorage.setItem(key, JSON.stringify(updated));
-    return true;
-  } catch (error) {
-    console.error('Error adding favorite:', error);
-    return false;
-  }
+  const user = auth?.currentUser;
+  if (!user) throw new Error('Sign in to save favorites.');
+  const { error } = await requireSupabase().from('favorites').upsert({ user_id: user.uid, meal_id: String(item.id), name: item.name, image: item.image || '', category: item.category || '' }, { onConflict: 'user_id,meal_id', ignoreDuplicates: true });
+  if (error) throw error;
+  return true;
 };
 
 export const removeFavorite = async (itemId) => {
-  try {
-    const key = favoritesKey();
-    if (!key) return false;
-    const favorites = await getFavorites();
-    const updated = favorites.filter((fav) => fav.id !== itemId);
-    await AsyncStorage.setItem(key, JSON.stringify(updated));
-    return true;
-  } catch (error) {
-    console.error('Error removing favorite:', error);
-    return false;
-  }
+  const user = auth?.currentUser;
+  if (!user) return false;
+  const { error } = await requireSupabase().from('favorites').delete().eq('user_id', user.uid).eq('meal_id', String(itemId));
+  if (error) throw error;
+  return true;
 };
 
-export const isFavorite = async (itemId) => {
-  try {
-    const favorites = await getFavorites();
-    return favorites.some((fav) => fav.id === itemId);
-  } catch (error) {
-    console.error('Error checking favorite:', error);
-    return false;
-  }
-};
+export const isFavorite = async (itemId) => (await getFavorites()).some((item) => String(item.id) === String(itemId));
 
 export const clearFavorites = async () => {
-  try {
-    const key = favoritesKey();
-    if (!key) return false;
-    await AsyncStorage.removeItem(key);
-    return true;
-  } catch (error) {
-    console.error('Error clearing favorites:', error);
-    return false;
-  }
+  const user = auth?.currentUser;
+  if (!user) return false;
+  const { error } = await requireSupabase().from('favorites').delete().eq('user_id', user.uid);
+  if (error) throw error;
+  return true;
 };

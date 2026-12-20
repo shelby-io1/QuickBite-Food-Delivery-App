@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { collection, getDocs } from 'firebase/firestore';
 import { Ionicons } from '@expo/vector-icons';
-import { auth, db } from '../services/firebase';
+import { auth } from '../services/firebase';
+import { requireSupabase } from '../services/supabase';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../data/menu';
 import CustomButton from '../components/CustomButton';
@@ -16,8 +16,9 @@ export default function CheckoutScreen({ navigation }) {
   const pickup = orderOptions.fulfillmentType === 'pickup';
   const address = addresses.find((entry) => entry.id === orderOptions.addressId);
   useEffect(() => {
-    if (!db || !auth?.currentUser) return;
-    getDocs(collection(db, 'users', auth.currentUser.uid, 'addresses')).then((snap) => setAddresses(snap.docs.map((entry) => ({ id: entry.id, ...entry.data() })))).catch(() => {});
+    if (!auth?.currentUser) return;
+    requireSupabase().from('addresses').select('*').eq('user_id', auth.currentUser.uid)
+      .then(({ data, error }) => { if (!error) setAddresses(data || []); });
   }, []);
 
   return <View style={styles.container}>
@@ -27,7 +28,7 @@ export default function CheckoutScreen({ navigation }) {
       <View style={styles.card}>
         <Text style={styles.heading}>{pickup ? 'Pick-up from' : 'Delivery address'}</Text>
         <Text style={styles.body}>{pickup ? orderOptions.pickupAddress || 'Pickup address not entered' : address ? `${address.label || 'Address'} · ${address.line1}${address.line2 ? `, ${address.line2}` : ''}, ${address.city}` : 'No saved Attock address selected'}</Text>
-        <TouchableOpacity style={styles.edit} onPress={() => navigation.navigate('MainTabs', { screen: 'Carts' })}><Text style={styles.editText}>{pickup ? 'Edit pick-up options' : 'Edit delivery address'}</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.edit} onPress={() => navigation.navigate('OrderSetup')}><Text style={styles.editText}>{pickup ? 'Edit pick-up options' : 'Edit delivery address'}</Text></TouchableOpacity>
       </View>
       <View style={styles.card}>
         <Text style={styles.heading}>{pickup ? 'Pick-up options' : 'Delivery options'}</Text>

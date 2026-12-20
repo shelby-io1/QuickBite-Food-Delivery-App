@@ -5,7 +5,8 @@
   "engines": { "node": "20" },
   "scripts": {
     "serve": "firebase emulators:start --only functions,firestore",
-    "deploy": "firebase deploy --only functions,firestore:rules"
+    "deploy": "firebase deploy --only functions,firestore:rules",
+    "grant-admin": "node scripts/grant-admin.js"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",

@@ -2,11 +2,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function admin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function validMenuItem(data, creating) {
+      return data.keys().hasOnly(['name', 'description', 'image', 'priceMinor', 'isAvailable', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.description is string && data.description.size() <= 500
+        && data.image is string && data.image.size() <= 1000
+        && data.priceMinor is int && data.priceMinor > 0 && data.priceMinor <= 100000000
+        && data.isAvailable is bool
+        && data.updatedAt is timestamp
+        && (!creating || data.createdAt is timestamp);
     }
 
     match /orders/{orderId} {
-      allow get, list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow get, list: if signedIn() && (resource.data.userId == request.auth.uid
+        || resource.data.partnerId == request.auth.uid || admin());
       // Orders are created and updated only by trusted Cloud Functions.
       allow create, update, delete: if false;
     }
@@ -30,8 +46,53 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    match /users/{userId}/profile/{profileId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /partnerApplications/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || admin());
+      allow list: if admin();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.ownerId == userId
+        && request.resource.data.keys().hasOnly([
+          'ownerId', 'ownerName', 'ownerEmail', 'restaurantName', 'cuisine',
+          'phone', 'address', 'description', 'status', 'updatedAt'
+        ]);
+      allow update, delete: if admin();
+    }
+
+    match /partners/{partnerId} {
+      allow get, list: if admin() || (signedIn() && resource.data.status == 'approved');
+      allow create, delete: if admin();
+      allow update: if admin() || (signedIn()
+        && request.auth.uid == partnerId
+        && resource.data.status == 'approved'
+        && request.resource.data.status == 'approved'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isOpen', 'updatedAt']));
+
+      match /menuItems/{menuItemId} {
+        allow read: if admin() || (signedIn()
+          && get(/databases/$(database)/documents/partners/$(partnerId)).data.status == 'approved');
+        allow create: if signedIn()
+          && request.auth.uid == partnerId
+          && get(/databases/$(database)/documents/partners/$(partnerId)).data.status == 'approved'
+          && validMenuItem(request.resource.data, true);
+        allow update: if signedIn()
+          && request.auth.uid == partnerId
+          && get(/databases/$(database)/documents/partners/$(partnerId)).data.status == 'approved'
+          && validMenuItem(request.resource.data, false);
+        allow delete: if admin() || (signedIn()
+          && request.auth.uid == partnerId
+          && get(/databases/$(database)/documents/partners/$(partnerId)).data.status == 'approved');
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
+
   }
 }

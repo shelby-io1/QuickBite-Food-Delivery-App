@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { collection, getDocs } from 'firebase/firestore';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { auth, db } from '../services/firebase';
+import { auth } from '../services/firebase';
+import { requireSupabase } from '../services/supabase';
 import { useCart } from '../context/CartContext';
 import CustomButton from '../components/CustomButton';
 import CustomHeader from '../components/CustomHeader';
@@ -15,36 +15,40 @@ export default function OrderSetupScreen({ navigation, route }) {
   const [addresses, setAddresses] = useState([]);
   const [pickupAddress, setPickupAddress] = useState(orderOptions.pickupAddress || '');
   const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
   const fulfillmentType = orderOptions.fulfillmentType || 'delivery';
   const selectedAddress = addresses.find((address) => address.id === (route.params?.selectedAddress?.id || orderOptions.addressId));
 
   const loadAddresses = useCallback(async () => {
-    if (!db || !auth?.currentUser) return;
+    if (!auth?.currentUser) return;
     try {
-      const snapshot = await getDocs(collection(db, 'users', auth.currentUser.uid, 'addresses'));
-      const loaded = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      const { data, error } = await requireSupabase().from('addresses').select('*').eq('user_id', auth.currentUser.uid).order('created_at', { ascending: false });
+      if (error) throw error;
+      const loaded = data || [];
       setAddresses(loaded);
       if (route.params?.selectedAddress) await setOrderOptions({ addressId: route.params.selectedAddress.id });
       else if (!orderOptions.addressId && loaded.length) await setOrderOptions({ addressId: loaded[0].id });
-    } catch (error) { Alert.alert('Addresses unavailable', error.message); }
+    } catch (error) { setMessage(error.message || 'Addresses are unavailable right now.'); }
   }, [orderOptions.addressId, route.params?.selectedAddress, setOrderOptions]);
 
   useEffect(() => { loadAddresses(); }, [loadAddresses]);
 
   const review = async () => {
     if (fulfillmentType === 'delivery' && !orderOptions.addressId) {
-      Alert.alert('Choose a delivery address', 'Add an address in Attock before reviewing your order.');
+      if (!addresses.length) navigation.navigate('Addresses', { select: true, returnTo: 'OrderSetup' });
+      else setMessage('Choose a delivery address to continue.');
       return;
     }
     if (fulfillmentType === 'pickup' && !pickupAddress.trim()) {
-      Alert.alert('Add a pickup address', 'Enter the restaurant or hotel address where you will collect the order.');
+      setMessage('Enter the restaurant or hotel pickup address to continue.');
       return;
     }
     setSaving(true);
+    setMessage('');
     try {
       await setOrderOptions({ requestedTime: orderOptions.requestedTime || times[0], pickupAddress: pickupAddress.trim() });
-      navigation.navigate('MainTabs', { screen: 'Carts' });
-    } catch (error) { Alert.alert('Could not save order options', error.message); }
+      navigation.navigate('Checkout');
+    } catch (error) { setMessage(error.message || 'Could not save order options. Please try again.'); }
     finally { setSaving(false); }
   };
 
@@ -76,6 +80,7 @@ export default function OrderSetupScreen({ navigation, route }) {
         <Ionicons name="location-outline" size={22} color={colors.primary} />
         <View style={styles.addressCopy}><Text style={styles.addressTitle}>Pick-up from (hotel or restaurant address)</Text><TextInput style={styles.pickupInput} value={pickupAddress} onChangeText={setPickupAddress} placeholder="Enter collection address" placeholderTextColor={colors.textLight} /></View>
       </View>}
+      {message ? <Text accessibilityRole="alert" style={styles.errorMessage}>{message}</Text> : null}
     </ScrollView>
     <View style={styles.footer}><CustomButton title="Review your order" onPress={review} loading={saving} /></View>
   </View>;
@@ -86,5 +91,5 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', backgroundColor: colors.card, padding: 5, borderRadius: 14 }, segmentOption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: 10 }, selectedSegment: { backgroundColor: colors.primary }, segmentText: { color: colors.textLight, fontWeight: '700' }, selectedText: { color: colors.background },
   heading: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 22, marginBottom: 8 }, option: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }, optionText: { color: colors.text },
   address: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginTop: 8 }, addressSelected: { borderColor: colors.primary }, addressCopy: { flex: 1 }, addressTitle: { color: colors.text, fontWeight: '700' }, addressText: { color: colors.textLight, fontSize: 12, marginTop: 4 }, note: { color: colors.textLight, marginTop: 6 }, addAddress: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 }, addAddressText: { color: colors.primary, fontWeight: '700' },
-  pickupCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, backgroundColor: colors.card, marginTop: 12 }, pickupInput: { color: colors.text, paddingVertical: 7 }, footer: { padding: 16, paddingBottom: 24, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border },
+  pickupCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, backgroundColor: colors.card, marginTop: 12 }, pickupInput: { color: colors.text, paddingVertical: 7 }, errorMessage: { color: colors.danger, fontSize: 13, marginTop: 14, lineHeight: 18 }, footer: { padding: 16, paddingBottom: 24, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border },
 });

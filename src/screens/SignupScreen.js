@@ -4,13 +4,12 @@ import {
   Text,
   TextInput,
   StyleSheet,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
@@ -21,11 +20,12 @@ const SignupScreen = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
 
   const validate = () => {
     if (!name.trim()) return 'Please enter your name';
-    if (!email.trim()) return 'Please enter your email';
-    if (!/\S+@\S+\.\S+/.test(email)) return 'Please enter a valid email';
+    if (!email.trim()) return 'Please enter your Gmail address';
+    if (!/^[^\s@]+@gmail\.com$/i.test(email.trim())) return 'Use a valid Gmail address ending in @gmail.com';
     if (password.length < 6) return 'Password must be at least 6 characters';
     if (password !== confirmPassword) return 'Passwords do not match';
     return null;
@@ -34,15 +34,16 @@ const SignupScreen = ({ navigation }) => {
   const handleSignup = async () => {
     const error = validate();
     if (error) {
-      Alert.alert('Validation Error', error);
+      setMessage(error);
       return;
     }
 
+    setMessage('');
     setLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       await updateProfile(userCredential.user, { displayName: name.trim() });
-      Alert.alert('Success', 'Account created successfully!');
+      await sendEmailVerification(userCredential.user);
     } catch (err) {
       const message =
         err.code === 'auth/email-already-in-use'
@@ -50,7 +51,7 @@ const SignupScreen = ({ navigation }) => {
           : err.code === 'auth/weak-password'
           ? 'Password is too weak'
           : err.message || 'Registration failed';
-      Alert.alert('Error', message);
+      setMessage(message);
     } finally {
       setLoading(false);
     }
@@ -80,11 +81,13 @@ const SignupScreen = ({ navigation }) => {
             style={styles.input}
             value={email}
             onChangeText={setEmail}
-            placeholder="Enter your email"
+            placeholder="Enter your Gmail address"
             placeholderTextColor={colors.textLight}
             keyboardType="email-address"
             autoCapitalize="none"
           />
+
+          {message ? <Text accessibilityRole="alert" style={styles.errorMessage}>{message}</Text> : null}
 
           <Text style={styles.label}>Password</Text>
           <TextInput
@@ -168,6 +171,7 @@ const styles = StyleSheet.create({
   signupBtn: {
     marginTop: 24,
   },
+  errorMessage: { color: colors.danger, fontSize: 13, marginTop: 10 },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',

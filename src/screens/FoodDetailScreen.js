@@ -53,7 +53,7 @@ const FoodDetailScreen = ({ route, navigation }) => {
     setCartLoading(true);
     try {
       await addItem(meal, specialInstructions);
-      navigation.getParent()?.getParent()?.navigate('OrderSetup');
+      navigation.getParent()?.navigate('Carts', { screen: 'OrderSetup' });
     } catch (error) { Alert.alert('Unavailable', error.message); }
     finally { setCartLoading(false); }
   };

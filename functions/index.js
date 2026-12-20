@@ -29,7 +29,9 @@ const CATALOG = Object.freeze({
 });
 
 exports.createOrder = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to place an order.');
+  if (!request.auth || request.auth.token?.email_verified !== true) {
+    throw new HttpsError('permission-denied', 'Verify your email address before placing an order.');
+  }
 
   const { items } = request.data || {};
   const fulfillmentType = request.data?.fulfillmentType || 'delivery';
@@ -59,14 +61,36 @@ exports.createOrder = onCall(async (request) => {
   const normalized = [];
   const quantities = new Map();
   const instructionsByMealId = new Map();
+  const verifiedProducts = new Map();
+  let orderPartnerId = null;
+  let partnerOrder = null;
   for (const item of items) {
-    const mealId = String(item?.mealId || '');
+    const partnerItem = typeof item?.partnerId === 'string' && typeof item?.menuItemId === 'string';
+    if (partnerOrder !== null && partnerOrder !== partnerItem) {
+      throw new HttpsError('invalid-argument', 'Order from one restaurant at a time.');
+    }
+    partnerOrder = partnerItem;
+    const mealId = partnerItem ? `partner_${item.partnerId}_${item.menuItemId}` : String(item?.mealId || '');
     const quantity = item?.quantity;
-    if (!CATALOG[mealId]) throw new HttpsError('failed-precondition', `Item ${mealId} is not in the order catalog.`);
+    let product = CATALOG[mealId];
+    if (partnerItem) {
+      if (orderPartnerId && orderPartnerId !== item.partnerId) throw new HttpsError('invalid-argument', 'Order from one restaurant at a time.');
+      orderPartnerId = item.partnerId;
+      const partnerSnapshot = await db.doc(`partners/${item.partnerId}`).get();
+      const menuSnapshot = await db.doc(`partners/${item.partnerId}/menuItems/${item.menuItemId}`).get();
+      if (!partnerSnapshot.exists || partnerSnapshot.data().status !== 'approved' || !partnerSnapshot.data().isOpen) {
+        throw new HttpsError('failed-precondition', 'This restaurant is not currently accepting orders.');
+      }
+      if (!menuSnapshot.exists || !menuSnapshot.data().isAvailable) throw new HttpsError('failed-precondition', 'A selected menu item is no longer available.');
+      const menu = menuSnapshot.data();
+      product = { name: menu.name, image: menu.image || '', unitPriceMinor: menu.priceMinor, currency: 'PKR' };
+    }
+    if (!product) throw new HttpsError('failed-precondition', `Item ${mealId} is not in the order catalog.`);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
       throw new HttpsError('invalid-argument', 'Each quantity must be a whole number from 1 to 20.');
     }
     quantities.set(mealId, (quantities.get(mealId) || 0) + quantity);
+    verifiedProducts.set(mealId, product);
     const note = typeof item?.specialInstructions === 'string' ? item.specialInstructions.trim().slice(0, 240) : '';
     if (note) instructionsByMealId.set(mealId, note);
   }
@@ -75,10 +99,13 @@ exports.createOrder = onCall(async (request) => {
 
   let subtotalMinor = 0;
   for (const [mealId, quantity] of quantities.entries()) {
-    const product = CATALOG[mealId];
+    const requestItem = items.find((item) => (item.partnerId && item.menuItemId ? `partner_${item.partnerId}_${item.menuItemId}` : String(item.mealId)) === mealId);
+    const product = verifiedProducts.get(mealId);
     subtotalMinor += product.unitPriceMinor * quantity;
     normalized.push({
       mealId,
+      ...(orderPartnerId ? { partnerId: orderPartnerId } : {}),
+      ...(requestItem?.menuItemId ? { menuItemId: requestItem.menuItemId } : {}),
       name: product.name,
       image: product.image,
       quantity,
@@ -103,6 +130,7 @@ exports.createOrder = onCall(async (request) => {
   const orderRef = db.collection('orders').doc();
   await orderRef.create({
     userId: request.auth.uid,
+    ...(orderPartnerId ? { partnerId: orderPartnerId } : {}),
     items: normalized,
     fulfillmentType,
     requestedTime,
@@ -138,7 +166,7 @@ const NEXT_STATUS = Object.freeze({
 });
 
 exports.updateOrderStatus = onCall(async (request) => {
-  if (!request.auth || request.auth.token?.admin !== true) {
+  if (!request.auth || request.auth.token?.email_verified !== true || request.auth.token?.admin !== true) {
     throw new HttpsError('permission-denied', 'Admin access is required.');
   }
   const { orderId, status } = request.data || {};
@@ -164,8 +192,41 @@ exports.updateOrderStatus = onCall(async (request) => {
   return { orderId, status };
 });
 
+exports.updatePartnerOrderStatus = onCall(async (request) => {
+  if (!request.auth || request.auth.token?.email_verified !== true) {
+    throw new HttpsError('permission-denied', 'Verify your email address before managing orders.');
+  }
+  const { orderId, status } = request.data || {};
+  if (typeof orderId !== 'string' || typeof status !== 'string') {
+    throw new HttpsError('invalid-argument', 'Order ID and status are required.');
+  }
+  const partnerSnapshot = await db.doc(`partners/${request.auth.uid}`).get();
+  if (!partnerSnapshot.exists || partnerSnapshot.data().status !== 'approved') {
+    throw new HttpsError('permission-denied', 'An approved partner account is required.');
+  }
+  const orderRef = db.collection('orders').doc(orderId);
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(orderRef);
+    if (!snapshot.exists || snapshot.data().partnerId !== request.auth.uid) {
+      throw new HttpsError('not-found', 'Order was not found.');
+    }
+    const current = snapshot.data().status;
+    if (!NEXT_STATUS[current]?.includes(status) || status === 'cancelled') {
+      throw new HttpsError('failed-precondition', `Cannot move an order from ${current} to ${status}.`);
+    }
+    transaction.update(orderRef, {
+      status,
+      statusHistory: FieldValue.arrayUnion({ status, at: new Date() }),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+  return { orderId, status };
+});
+
 exports.cancelOrder = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to cancel an order.');
+  if (!request.auth || request.auth.token?.email_verified !== true) {
+    throw new HttpsError('permission-denied', 'Verify your email address before managing orders.');
+  }
   const { orderId } = request.data || {};
   if (typeof orderId !== 'string' || !orderId.trim()) {
     throw new HttpsError('invalid-argument', 'Order ID is required.');

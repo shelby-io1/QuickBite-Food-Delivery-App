@@ -7,6 +7,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { Ionicons } from '@expo/vector-icons';
 import { auth } from '../services/firebase';
 import colors from '../theme/colors';
+import { RoleProvider } from '../context/RoleContext';
+import { supabase } from '../services/supabase';
 
 import SplashScreen from '../screens/SplashScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
@@ -24,12 +26,18 @@ import AddressesScreen from '../screens/AddressesScreen';
 import OrderSetupScreen from '../screens/OrderSetupScreen';
 import PaymentMethodsScreen from '../screens/PaymentMethodsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import VerifyEmailScreen from '../screens/VerifyEmailScreen';
+import PartnerApplicationScreen from '../screens/PartnerApplicationScreen';
+import PartnerModeScreen from '../screens/PartnerModeScreen';
+import AdminModeScreen from '../screens/AdminModeScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 const FoodStack = createStackNavigator();
 const RootStack = createStackNavigator();
 const AccountStack = createStackNavigator();
+const CartStack = createStackNavigator();
+const ModeStack = createStackNavigator();
 
 const screenOptions = {
   headerShown: false,
@@ -50,13 +58,26 @@ const AccountNavigator = () => (
     <AccountStack.Screen name="Restaurant" component={RestaurantScreen} />
     <AccountStack.Screen name="Orders" component={OrdersScreen} />
     <AccountStack.Screen name="Favorites" component={FavoritesScreen} />
+    <AccountStack.Screen name="PartnerApplication" component={PartnerApplicationScreen} />
   </AccountStack.Navigator>
+);
+
+const CartNavigator = () => (
+  <CartStack.Navigator screenOptions={screenOptions}>
+    <CartStack.Screen name="CartHome" component={CartScreen} />
+    <CartStack.Screen name="OrderSetup" component={OrderSetupScreen} />
+    <CartStack.Screen name="Addresses" component={AddressesScreen} />
+    <CartStack.Screen name="Checkout" component={CheckoutScreen} />
+    <CartStack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
+  </CartStack.Navigator>
 );
 
 const TabNavigator = () => (
   <Tab.Navigator
+    backBehavior="history"
     screenOptions={({ route }) => ({
       headerShown: false,
+      unmountOnBlur: false,
       tabBarIcon: ({ focused, color, size }) => {
         let iconName;
         switch (route.name) {
@@ -103,7 +124,7 @@ const TabNavigator = () => (
     <Tab.Screen name="Food" component={FoodNavigator} />
     <Tab.Screen name="Restaurants" component={RestaurantScreen} />
     <Tab.Screen name="Search" component={FoodNavigator} />
-    <Tab.Screen name="Carts" component={CartScreen} />
+    <Tab.Screen name="Carts" component={CartNavigator} />
     <Tab.Screen name="Account" component={AccountNavigator} />
   </Tab.Navigator>
 );
@@ -116,11 +137,20 @@ const AuthNavigator = () => (
   </Stack.Navigator>
 );
 
+const ModeNavigator = () => (
+  <ModeStack.Navigator screenOptions={screenOptions}>
+    <ModeStack.Screen name="PartnerMode" component={PartnerModeScreen} />
+    <ModeStack.Screen name="AdminMode" component={AdminModeScreen} />
+  </ModeStack.Navigator>
+);
+
 const AppNavigator = () => {
   const [user, setUser] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [partnerStatus, setPartnerStatus] = useState(null);
 
   useEffect(() => {
     if (!auth) {
@@ -137,6 +167,23 @@ const AppNavigator = () => {
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setIsAdmin(false);
+    setPartnerStatus(null);
+    if (!user?.emailVerified) return () => { active = false; };
+    if (!supabase) return () => { active = false; };
+    Promise.all([
+      supabase.from('user_roles').select('role').eq('user_id', user.uid).eq('role', 'admin').maybeSingle(),
+      supabase.from('partner_applications').select('status').eq('owner_id', user.uid).maybeSingle(),
+    ]).then(([adminResult, partnerResult]) => {
+      if (!active) return;
+      setIsAdmin(!adminResult.error && Boolean(adminResult.data));
+      setPartnerStatus(!partnerResult.error ? partnerResult.data?.status || null : null);
+    }).catch(() => { if (active) { setIsAdmin(false); setPartnerStatus(null); } });
+    return () => { active = false; };
+  }, [user]);
 
   if (showSplash) {
     return <SplashScreen onFinish={() => setShowSplash(false)} />;
@@ -155,17 +202,16 @@ const AppNavigator = () => {
   }
 
   return (
+    <RoleProvider value={{ isAdmin, partnerStatus, setPartnerStatus }}>
     <NavigationContainer>
       {user ? (
-        <RootStack.Navigator screenOptions={screenOptions}>
+        user.emailVerified ? <RootStack.Navigator screenOptions={screenOptions}>
           <RootStack.Screen name="MainTabs" component={TabNavigator} />
-          <RootStack.Screen name="Checkout" component={CheckoutScreen} />
-          <RootStack.Screen name="OrderSetup" component={OrderSetupScreen} />
-          <RootStack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
-          <RootStack.Screen name="Addresses" component={AddressesScreen} />
-        </RootStack.Navigator>
+          <RootStack.Screen name="ModeWorkspace" component={ModeNavigator} />
+        </RootStack.Navigator> : <VerifyEmailScreen onVerified={() => setUser((currentUser) => currentUser ? { ...currentUser, emailVerified: true } : null)} />
       ) : <AuthNavigator />}
     </NavigationContainer>
+    </RoleProvider>
   );
 };
 

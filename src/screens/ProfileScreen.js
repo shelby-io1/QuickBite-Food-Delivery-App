@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { useFocusEffect } from '@react-navigation/native';
-import { auth, db } from '../services/firebase';
+import { auth } from '../services/firebase';
+import { requireSupabase } from '../services/supabase';
 import CustomHeader from '../components/CustomHeader';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
@@ -17,11 +17,12 @@ export default function ProfileScreen() {
       const user = auth?.currentUser;
       if (!user) return;
       let saved = {};
-      if (db) {
-        try { const snapshot = await getDoc(doc(db, 'users', user.uid, 'profile', 'details')); if (snapshot.exists()) saved = snapshot.data(); }
-        catch (error) { Alert.alert('Could not load profile', error.message); }
-      }
-      if (active) setForm({ name: saved.name || user.displayName || '', email: user.email || '', mobile: saved.mobile || user.phoneNumber || '', address: saved.address || '' });
+      try {
+        const { data, error } = await requireSupabase().from('profiles').select('*').eq('user_id', user.uid).maybeSingle();
+        if (error) throw error;
+        saved = data || {};
+      } catch (error) { if (active) Alert.alert('Could not load profile', error.message); }
+      if (active) setForm({ name: saved.display_name || user.displayName || '', email: user.email || '', mobile: saved.mobile || user.phoneNumber || '', address: saved.address || '' });
     };
     load();
     return () => { active = false; };
@@ -34,7 +35,8 @@ export default function ProfileScreen() {
     setSaving(true);
     try {
       await updateProfile(user, { displayName: form.name.trim() });
-      if (db) await setDoc(doc(db, 'users', user.uid, 'profile', 'details'), { name: form.name.trim(), email: user.email || '', mobile: form.mobile.trim(), address: form.address.trim(), updatedAt: serverTimestamp() }, { merge: true });
+      const { error } = await requireSupabase().from('profiles').upsert({ user_id: user.uid, email: user.email || '', display_name: form.name.trim(), mobile: form.mobile.trim(), address: form.address.trim(), updated_at: new Date().toISOString() });
+      if (error) throw error;
       Alert.alert('Profile saved', 'Your profile details have been updated.');
     } catch (error) { Alert.alert('Could not save profile', error.message); }
     finally { setSaving(false); }
