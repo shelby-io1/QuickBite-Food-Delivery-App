@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Animated, Image } from 'react-native';
 import colors from '../theme/colors';
 
 const SplashScreen = ({ onFinish }) => {
@@ -36,9 +35,7 @@ const SplashScreen = ({ onFinish }) => {
           { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
         ]}
       >
-        <View style={styles.iconCircle}>
-          <Ionicons name="fast-food" size={60} color={colors.textWhite} />
-        </View>
+        <Image source={require('../../assets/quickbite-logo.png')} style={styles.logo} accessibilityLabel="QuickBite logo" />
         <Text style={styles.title}>QuickBite</Text>
         <Text style={styles.tagline}>Delicious food, delivered fast</Text>
       </Animated.View>
@@ -49,31 +46,27 @@ const SplashScreen = ({ onFinish }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   logoContainer: {
     alignItems: 'center',
   },
-  iconCircle: {
+  logo: {
     width: 120,
     height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
     marginBottom: 20,
   },
   title: {
     fontSize: 42,
     fontWeight: '900',
-    color: colors.textWhite,
+    color: colors.text,
     letterSpacing: 2,
   },
   tagline: {
     fontSize: 16,
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.textLight,
     marginTop: 8,
   },
 });

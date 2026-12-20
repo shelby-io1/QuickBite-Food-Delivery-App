@@ -94,7 +94,7 @@ const DashboardScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <View style={styles.headerSection}>
-        <CustomHeader title="Dashboard" icon="home" />
+        <CustomHeader title="My Account" icon="person" />
         <TouchableOpacity style={styles.profileCard} onPress={handleEditProfile} activeOpacity={0.7}>
           <View style={styles.avatar}>
             <Ionicons name="person" size={32} color={colors.textWhite} />

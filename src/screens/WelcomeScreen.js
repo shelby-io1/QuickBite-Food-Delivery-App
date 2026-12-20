@@ -1,6 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ImageBackground } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import CustomButton from '../components/CustomButton';
 import colors from '../theme/colors';
 
@@ -8,9 +7,7 @@ const WelcomeScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <View style={styles.topSection}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="fast-food" size={80} color={colors.textWhite} />
-        </View>
+        <Image source={require('../../assets/quickbite-logo.png')} style={styles.logo} accessibilityLabel="QuickBite logo" />
         <Text style={styles.title}>QuickBite</Text>
         <Text style={styles.subtitle}>Your favorite meals, just a tap away</Text>
       </View>
@@ -57,19 +54,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  iconCircle: {
+  logo: {
     width: 150,
     height: 150,
-    borderRadius: 75,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
     marginBottom: 24,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 10,
   },
   title: {
     fontSize: 40,

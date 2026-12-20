@@ -21,11 +21,13 @@ import FavoritesScreen from '../screens/FavoritesScreen';
 import CartScreen from '../screens/CartScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import AddressesScreen from '../screens/AddressesScreen';
+import GroceryScreen from '../screens/GroceryScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 const FoodStack = createStackNavigator();
 const RootStack = createStackNavigator();
+const AccountStack = createStackNavigator();
 
 const screenOptions = {
   headerShown: false,
@@ -39,6 +41,15 @@ const FoodNavigator = () => (
   </FoodStack.Navigator>
 );
 
+const AccountNavigator = () => (
+  <AccountStack.Navigator screenOptions={screenOptions}>
+    <AccountStack.Screen name="AccountHome" component={DashboardScreen} />
+    <AccountStack.Screen name="Restaurant" component={RestaurantScreen} />
+    <AccountStack.Screen name="Orders" component={OrdersScreen} />
+    <AccountStack.Screen name="Favorites" component={FavoritesScreen} />
+  </AccountStack.Navigator>
+);
+
 const TabNavigator = () => (
   <Tab.Navigator
     screenOptions={({ route }) => ({
@@ -46,23 +57,20 @@ const TabNavigator = () => (
       tabBarIcon: ({ focused, color, size }) => {
         let iconName;
         switch (route.name) {
-          case 'Dashboard':
-            iconName = focused ? 'home' : 'home-outline';
-            break;
           case 'Food':
-            iconName = focused ? 'search' : 'search-outline';
-            break;
-          case 'Restaurant':
             iconName = focused ? 'restaurant' : 'restaurant-outline';
             break;
-          case 'Orders':
-            iconName = focused ? 'receipt' : 'receipt-outline';
+          case 'Grocery':
+            iconName = focused ? 'basket' : 'basket-outline';
             break;
-          case 'Favorites':
-            iconName = focused ? 'heart' : 'heart-outline';
+          case 'Search':
+            iconName = focused ? 'search' : 'search-outline';
             break;
-          case 'Cart':
+          case 'Carts':
             iconName = focused ? 'cart' : 'cart-outline';
+            break;
+          case 'Account':
+            iconName = focused ? 'person' : 'person-outline';
             break;
           default:
             iconName = 'ellipse';
@@ -79,22 +87,21 @@ const TabNavigator = () => (
         shadowOffset: { width: 0, height: -2 },
         shadowOpacity: 0.08,
         shadowRadius: 8,
-        height: 60,
-        paddingBottom: 8,
-        paddingTop: 4,
+        height: 64,
+        paddingBottom: 7,
+        paddingTop: 5,
       },
       tabBarLabelStyle: {
-        fontSize: 11,
+        fontSize: 10,
         fontWeight: '600',
       },
     })}
   >
-    <Tab.Screen name="Dashboard" component={DashboardScreen} />
     <Tab.Screen name="Food" component={FoodNavigator} />
-    <Tab.Screen name="Restaurant" component={RestaurantScreen} />
-    <Tab.Screen name="Orders" component={OrdersScreen} />
-    <Tab.Screen name="Favorites" component={FavoritesScreen} />
-    <Tab.Screen name="Cart" component={CartScreen} />
+    <Tab.Screen name="Grocery" component={GroceryScreen} />
+    <Tab.Screen name="Search" component={FoodNavigator} />
+    <Tab.Screen name="Carts" component={CartScreen} />
+    <Tab.Screen name="Account" component={AccountNavigator} />
   </Tab.Navigator>
 );
 
