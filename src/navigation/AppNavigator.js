@@ -23,6 +23,7 @@ import CheckoutScreen from '../screens/CheckoutScreen';
 import AddressesScreen from '../screens/AddressesScreen';
 import OrderSetupScreen from '../screens/OrderSetupScreen';
 import PaymentMethodsScreen from '../screens/PaymentMethodsScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -45,6 +46,7 @@ const FoodNavigator = () => (
 const AccountNavigator = () => (
   <AccountStack.Navigator screenOptions={screenOptions}>
     <AccountStack.Screen name="AccountHome" component={DashboardScreen} />
+    <AccountStack.Screen name="Profile" component={ProfileScreen} />
     <AccountStack.Screen name="Restaurant" component={RestaurantScreen} />
     <AccountStack.Screen name="Orders" component={OrdersScreen} />
     <AccountStack.Screen name="Favorites" component={FavoritesScreen} />
