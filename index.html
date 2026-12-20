@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <meta name="description" content="Meet QuickBite, a food discovery and ordering app for Islamabad and Rawalpindi. Download the Android preview APK.">
+  <title>QuickBite — good food, closer</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11110f;
+      --panel: #191916;
+      --panel-soft: #20201b;
+      --ink: #f7f5ee;
+      --muted: #aaa99f;
+      --gold: #e2bd55;
+      --gold-dark: #cda73e;
+      --line: rgba(255,255,255,.1);
+      --green: #9dc9a6;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: "DM Sans", Arial, sans-serif;
+      --display: "Manrope", var(--sans);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+    a { color: inherit; }
+    .shell { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font: 800 19px var(--display); letter-spacing: -.7px; }
+    .brand img { width: 39px; height: 39px; border-radius: 12px; }
+    .brand span span { color: var(--gold); }
+    .nav { display: flex; align-items: center; gap: 32px; color: var(--muted); font-size: 13px; }
+    .nav a { text-decoration: none; transition: color .2s; }
+    .nav a:hover { color: var(--ink); }
+    .nav .nav-cta { color: var(--bg); background: var(--gold); border-radius: 999px; padding: 10px 17px; font-weight: 700; }
+    .hero { min-height: 625px; display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 72px; padding-block: 62px 80px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--gold); text-transform: uppercase; letter-spacing: 1.8px; font-size: 10px; font-weight: 700; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; }
+    h1,h2,h3,p { margin-top: 0; }
+    h1 { max-width: 570px; margin: 20px 0 19px; font: 600 clamp(48px, 6.4vw, 76px)/1.06 var(--serif); letter-spacing: -3.7px; }
+    h1 em { color: var(--gold); font-weight: 400; }
+    .hero-copy { max-width: 465px; margin-bottom: 27px; color: var(--muted); font-size: 16px; line-height: 1.8; }
+    .actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .button { min-height: 51px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 21px; border: 1px solid transparent; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 700; transition: transform .2s, background .2s; }
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: var(--gold); color: #17150e; }
+    .button-primary:hover { background: #f0cc69; }
+    .button svg { width: 17px; height: 17px; }
+    .release-note { color: var(--muted); font-size: 11px; }
+    .release-note strong { color: var(--ink); font-weight: 600; }
+    .trust-row { display: flex; gap: 21px; flex-wrap: wrap; margin-top: 32px; color: #c9c7bd; font-size: 11px; }
+    .trust-row span { display: inline-flex; align-items: center; gap: 7px; }
+    .check { color: var(--green); font-weight: 700; }
+    .visual { min-height: 440px; position: relative; display: grid; place-items: center; }
+    .glow { position: absolute; width: 330px; height: 330px; border-radius: 50%; background: rgba(214,177,75,.1); filter: blur(3px); }
+    .orbit { position: absolute; width: 410px; height: 410px; border: 1px solid rgba(226,189,85,.18); border-radius: 50%; }
+    .orbit::before,.orbit::after { content: ""; position: absolute; width: 7px; height: 7px; background: var(--gold); border-radius: 50%; box-shadow: 0 0 18px var(--gold); }
+    .orbit::before { top: 59px; left: 60px; }
+    .orbit::after { bottom: 38px; right: 82px; width: 5px; height: 5px; }
+    .phone { z-index: 1; width: 245px; padding: 9px; border: 1px solid #555248; border-radius: 34px; background: #080807; box-shadow: 0 34px 90px #000a, 0 0 60px #d6b14b12; transform: rotate(2deg); }
+    .phone-screen { min-height: 445px; overflow: hidden; border-radius: 26px; background: #f4f0e6; color: #24231f; padding: 15px 13px; }
+    .phone-status { display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; }
+    .phone-greeting { margin-top: 23px; font-size: 9px; color: #7d7a70; }
+    .phone-title { margin: 2px 0 13px; font: 800 18px/1.2 var(--display); letter-spacing: -.8px; }
+    .phone-search { border: 1px solid #e3ded2; border-radius: 8px; padding: 9px; color: #8d8a81; font-size: 8px; background: #fffdf8; }
+    .phone-caption { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 9px; font: 800 11px var(--display); }
+    .phone-caption span:last-child { color: #8e8160; font: 600 7px var(--sans); }
+    .dish { position: relative; height: 116px; overflow: hidden; border-radius: 11px; background: linear-gradient(145deg,#f4d18a,#ba6636); }
+    .dish::before { content: ""; position: absolute; width: 104px; height: 104px; border-radius: 50%; left: 54px; top: 7px; background: radial-gradient(circle at 44% 40%,#f9e5b9 0 23%,#c7552f 24% 34%,#f5dfad 35% 57%,#fff6d9 58% 66%,#6e3821 67% 69%,#f9efd7 70%); box-shadow: 0 7px 14px #51341b55; }
+    .dish::after { content: "✦  HOUSE PICK"; position: absolute; top: 9px; left: 9px; border-radius: 20px; padding: 4px 6px; background: #fff9e8dc; color: #80572b; font-size: 6px; font-weight: 800; }
+    .phone-food { margin: 8px 1px 0; display: flex; justify-content: space-between; font: 700 9px var(--display); }
+    .phone-food small { display: block; margin-top: 3px; color: #858176; font: 500 7px var(--sans); }
+    .phone-food b { color: #6c5423; }
+    .quick-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-top: 15px; }
+    .quick-item { border: 1px solid #e6e0d4; border-radius: 8px; background: #fffdf9; padding: 8px 5px; text-align: center; font-size: 7px; font-weight: 700; }
+    .quick-item i { display: block; margin-bottom: 4px; font-size: 13px; font-style: normal; }
+    .float-card { position: absolute; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 9px; background: #1a1a16ed; box-shadow: 0 12px 30px #0007; }
+    .float-card .emoji { font-size: 20px; }
+    .float-card strong { display: block; font: 700 10px var(--display); }
+    .float-card small { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .float-top { top: 67px; right: -4px; }
+    .float-bottom { bottom: 67px; left: -22px; }
+    .features { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-block: 64px 72px; }
+    .section-head { max-width: 550px; margin-bottom: 32px; }
+    .section-head h2 { margin: 12px 0 10px; font: 600 clamp(29px,4vw,42px)/1.2 var(--serif); letter-spacing: -1.3px; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+    .feature { min-height: 160px; padding: 23px; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(145deg,#191916,#141412); }
+    .feature-icon { width: 37px; height: 37px; display: grid; place-items: center; margin-bottom: 17px; border: 1px solid #d5b44d44; border-radius: 9px; color: var(--gold); font-size: 16px; }
+    .feature h3 { margin-bottom: 7px; font: 700 14px var(--display); }
+    .feature p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .download { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 35px; margin-block: 70px; padding: 38px 42px; border: 1px solid #d8b84e33; border-radius: 13px; background: radial-gradient(ellipse at 90% 0%,#d4af3714,transparent 45%),var(--panel); }
+    .download h2 { margin: 9px 0; font: 600 32px var(--serif); letter-spacing: -.7px; }
+    .download p { max-width: 540px; margin: 0; color: var(--muted); font-size: 12px; }
+    .download-action { min-width: 195px; text-align: center; }
+    .download-action .button { width: 100%; }
+    .download-action small { display: block; margin-top: 8px; color: var(--muted); font-size: 10px; }
+    .how { display: grid; grid-template-columns: .85fr 1.15fr; gap: 72px; padding-bottom: 76px; }
+    .how h2 { margin: 12px 0; font: 600 36px/1.15 var(--serif); letter-spacing: -1.1px; }
+    .how-intro { color: var(--muted); font-size: 12px; }
+    .steps { display: grid; gap: 19px; }
+    .step { display: grid; grid-template-columns: 32px 1fr; gap: 13px; align-items: start; }
+    .step-num { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid #d5b44d55; border-radius: 50%; color: var(--gold); font-size: 11px; font-weight: 700; }
+    .step h3 { margin: 2px 0 3px; font: 700 12px var(--display); }
+    .step p { margin: 0; color: var(--muted); font-size: 11px; }
+    .note { margin-bottom: 58px; padding: 17px 19px; border-left: 2px solid var(--gold); background: #d4af370a; color: #cbc8bc; font-size: 11px; }
+    .note strong { color: var(--gold); }
+    footer { border-top: 1px solid var(--line); padding-block: 22px; color: var(--muted); font-size: 10px; }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--gold); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 36px, 560px); }
+      .topbar { height: 70px; }
+      .nav { gap: 16px; }
+      .nav a:not(.nav-cta) { display: none; }
+      .nav .nav-cta { padding: 9px 13px; font-size: 11px; }
+      .hero { min-height: unset; grid-template-columns: 1fr; gap: 26px; padding-block: 58px 50px; }
+      h1 { max-width: 500px; font-size: clamp(52px,12vw,72px); }
+      .hero-copy { font-size: 14px; }
+      .visual { min-height: 430px; }
+      .orbit { width: 340px; height: 340px; }
+      .glow { width: 280px; height: 280px; }
+      .phone { transform: scale(.9) rotate(2deg); }
+      .float-top { right: 0; top: 42px; }
+      .float-bottom { bottom: 42px; left: 0; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature { min-height: unset; }
+      .download { grid-template-columns: 1fr; gap: 22px; margin-block: 48px; padding: 27px 23px; }
+      .download h2 { font-size: 28px; }
+      .download-action { text-align: left; }
+      .download-action .button { width: auto; }
+      .how { grid-template-columns: 1fr; gap: 25px; padding-bottom: 50px; }
+      .how h2 { font-size: 32px; }
+      .features { padding-block: 48px; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 390px) {
+      .shell { width: calc(100% - 32px); }
+      h1 { font-size: 46px; letter-spacing: -2.8px; }
+      .orbit { width: min(300px, calc(100vw - 44px)); height: min(300px, calc(100vw - 44px)); }
+      .visual { min-height: 390px; }
+      .phone { transform: scale(.82) rotate(2deg); }
+      .float-card { gap: 7px; padding: 9px 10px; }
+      .float-top { right: -2px; }
+      .float-bottom { left: -2px; }
+      .actions { align-items: flex-start; flex-direction: column; gap: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="#home" aria-label="QuickBite home"><img src="assets/icon.png" alt=""><span>Quick<span>Bite</span></span></a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#features">Discover</a>
+      <a href="#how-to-install">How to install</a>
+      <a class="nav-cta" href="https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/download/v1.0.0/QuickBite.apk" download>Get the app <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="shell hero" id="home">
+      <div>
+        <span class="eyebrow">Made for Islamabad &amp; Rawalpindi</span>
+        <h1>Good food.<br><em>Closer to home.</em></h1>
+        <p class="hero-copy">Meet QuickBite: a simple way to discover local restaurants, explore dishes, and keep the meals you love in one place.</p>
+        <div class="actions">
+          <a class="button button-primary" href="https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/download/v1.0.0/QuickBite.apk" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 18v2h16v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download for Android
+          </a>
+          <span class="release-note"><strong>Preview v1.0.0</strong> · APK · 66 MB</span>
+        </div>
+        <div class="trust-row"><span><b class="check">✓</b> Free to download</span><span><b class="check">✓</b> Android APK</span><span><b class="check">✓</b> Islamabad &amp; Rawalpindi</span></div>
+      </div>
+      <div class="visual" aria-label="Preview of the QuickBite mobile app">
+        <div class="glow"></div><div class="orbit"></div>
+        <div class="phone"><div class="phone-screen">
+          <div class="phone-status"><span>9:41</span><span>● ● ▰</span></div>
+          <div class="phone-greeting">GOOD EVENING</div>
+          <div class="phone-title">What sounds<br>good today?</div>
+          <div class="phone-search">⌕ &nbsp; Find a dish or restaurant</div>
+          <div class="phone-caption"><span>Picked for you</span><span>SEE ALL →</span></div>
+          <div class="dish" role="img" aria-label="Illustration of a plated meal"></div>
+          <div class="phone-food"><span>Smoky grilled platter<small>Popular near you</small></span><b>PKR 1,250</b></div>
+          <div class="phone-caption"><span>Explore QuickBite</span><span>VIEW MORE →</span></div>
+          <div class="quick-row"><div class="quick-item"><i>⌕</i>Discover</div><div class="quick-item"><i>♡</i>Favorites</div><div class="quick-item"><i>▱</i>Your cart</div></div>
+        </div></div>
+        <div class="float-card float-top"><span class="emoji">📍</span><span><strong>Your neighbourhood</strong><small>Islamabad · Rawalpindi</small></span></div>
+        <div class="float-card float-bottom"><span class="emoji">♡</span><span><strong>Your favourites, together</strong><small>Save the places you love</small></span></div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="shell">
+        <div class="section-head"><span class="eyebrow">A little more delicious</span><h2>Everything you need to find your next favourite.</h2><p>Get to know what QuickBite can do, right from your Android phone.</p></div>
+        <div class="feature-grid">
+          <article class="feature"><div class="feature-icon" aria-hidden="true">⌕</div><h3>Explore what’s nearby</h3><p>Browse a curated selection of restaurants around Islamabad and Rawalpindi.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">✳</div><h3>Find something tasty</h3><p>Search meals, check out dish details, and get inspired for your next order.</p></article>
+          <article class="feature"><div class="feature-icon" aria-hidden="true">♡</div><h3>Keep your favourites</h3><p>Save dishes and restaurants so they’re easy to find again when you’re hungry.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell download" id="download">
+      <div><span class="eyebrow">Your next bite is a tap away</span><h2>Get QuickBite on Android.</h2><p>Download the preview APK from our GitHub release, then follow the short install steps below.</p></div>
+      <div class="download-action"><a class="button button-primary" href="https://github.com/shelby-io1/QuickBite-Food-Delivery-App/releases/download/v1.0.0/QuickBite.apk" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 18v2h16v-2" stroke-linecap="round" stroke-linejoin="round"/></svg> Download QuickBite.apk</a><small>Android · Version 1.0.0 · 66 MB</small></div>
+    </section>
+
+    <section class="shell how" id="how-to-install">
+      <div><span class="eyebrow">Up and running in a minute</span><h2>How to install<br>your APK.</h2><p class="how-intro">Install QuickBite directly on your Android phone. No app store needed for this preview.</p></div>
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><div><h3>Download the APK</h3><p>Tap “Download for Android” above and save QuickBite.apk to your phone.</p></div></div>
+        <div class="step"><span class="step-num">2</span><div><h3>Open the downloaded file</h3><p>Find it in your notifications or your phone’s Downloads folder, then tap it.</p></div></div>
+        <div class="step"><span class="step-num">3</span><div><h3>Allow this install, if asked</h3><p>Android may ask you to allow your browser or Files app to install apps. Turn on that permission for this install.</p></div></div>
+        <div class="step"><span class="step-num">4</span><div><h3>Tap Install, then open QuickBite</h3><p>When Android finishes, find QuickBite on your home screen and start exploring.</p></div></div>
+      </div>
+    </section>
+    <aside class="shell note"><strong>Preview note:</strong> Online checkout depends on the Firebase backend being deployed, and some menu prices are sample values. Please treat this as an app preview while those parts are being completed.</aside>
+  </main>
+
+  <footer><div class="shell footer-inner"><a class="brand" href="#home"><img src="assets/icon.png" alt=""><span>Quick<span>Bite</span></span></a><span>Made for food lovers in Islamabad &amp; Rawalpindi.</span><a href="https://github.com/shelby-io1/QuickBite-Food-Delivery-App">View project on GitHub ↗</a></div></footer>
+</body>
+</html>
